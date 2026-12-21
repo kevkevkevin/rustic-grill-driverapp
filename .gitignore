@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.publish/
+dist/
+.wrangler/
+.vinext/
+.sites-runtime/
+.dev.vars*
+.env*
+!.env.example
+tmp/
+*.tsbuildinfo
+supabase/.temp/
+supabase/.branches/
