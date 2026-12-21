@@ -1,0 +1,73 @@
+.phone-notifications {
+  border: 1px solid #e4dbd2;
+  background: #fffdf9;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 0 0 20px;
+}
+.phone-notification-title {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  color: #a31c20;
+}
+.phone-notification-title span {
+  flex: 1;
+}
+.phone-notification-title h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #352e28;
+  font-weight: 650;
+}
+.phone-notification-title small {
+  display: block;
+  margin-top: 4px;
+  color: #6a6056;
+  font-size: 12px;
+}
+.phone-notifications p {
+  color: #665c52;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 13px 0 0;
+}
+.notification-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.notification-actions .btn {
+  min-height: 44px;
+}
+.phone-notifications .notification-help {
+  background: #f6f1e9;
+  padding: 11px 12px;
+  border-radius: 8px;
+}
+.phone-notifications .notification-message {
+  color: #335b43;
+}
+.phone-notifications.enabled {
+  border-color: #cfddce;
+}
+.driver-app .phone-notifications {
+  margin-top: 20px;
+}
+.driver-app .phone-notifications .btn {
+  justify-content: center;
+  flex: 1;
+  font-size: 14px;
+}
+.driver-app .phone-notifications p {
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .phone-notifications {
+    padding: 17px;
+  }
+  .notification-actions .btn {
+    flex: 1;
+  }
+}
