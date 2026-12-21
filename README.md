@@ -2,9 +2,9 @@
 
 A responsive delivery workspace for Rustic Grill, built with Next.js, TypeScript, Tailwind CSS, and Supabase. The attached logo is preserved in `public/logo.png`. Brand colors: Rustic red `#a31c20`, charcoal, warm white, and herb green.
 
-Testing app: https://rustic-grill-dispatch.kevnisay.chatgpt.site
+Testing app: https://rustic-grill-driverapp.vercel.app
 
-The `main` branch contains the Next.js application. The [`sites-deployment` branch](https://github.com/kevkevkevin/rustic-grill-driverapp/tree/sites-deployment) preserves the Cloudflare / Sites build used by the published testing app. See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment details and the remaining phone notification setup. Private environment values are excluded from both branches; copy `.env.example` to `.env.local` and supply your own settings to connect a local checkout.
+The `main` branch contains the Next.js application deployed on Vercel. Phone push is configured in Vercel Production; enable it per device in Account and use Send test to check delivery. The [`sites-deployment` branch](https://github.com/kevkevkevin/rustic-grill-driverapp/tree/sites-deployment) preserves the earlier Cloudflare / Sites build. See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment details and phone testing steps. Private environment values are excluded from both branches; copy `.env.example` to `.env.local` and supply your own settings to connect a local checkout.
 
 ## Branches and role navigation
 

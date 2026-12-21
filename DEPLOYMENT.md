@@ -1,5 +1,34 @@
 # Published testing app
 
+URL: https://rustic-grill-driverapp.vercel.app
+
+Published on 21 December 2026 using the existing Vercel account and GitHub repository. The login page is public; application records require Supabase authentication and database policies.
+
+- Vercel project: `kevins-projects-1524bd04/rustic-grill-driverapp`
+- Production branch: `main` in `kevkevkevin/rustic-grill-driverapp`
+- Initial successful deployment: `7uNsqeacxF4wRssriRVe9Ax6ysZB`, built from `d573b4712bff281529885a111314417bed77391f`
+- Framework: Next.js 16.5.1, default build from the repository root
+- Supabase: existing user-approved project `jofsmhgatpllljncnnuq`
+
+## Vercel Production configuration
+
+The existing settings were imported through Vercel's environment-file upload after explicit user approval, without printing private values. All seven entries are restricted to Production:
+
+- Public Config: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. These two values are intentionally available to the browser; database policies enforce access.
+- Secret: `GEOAPIFY_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_DISPATCH_TOKEN`, `PUSH_VAPID_SUBJECT`.
+
+The VAPID subject is the public Vercel app URL. Existing VAPID keys and the dispatcher token were preserved; its verifier is already in Supabase. Sample passwords and the Supabase service-role key were not imported. Never add private values to source, build output, or logs. Production environment changes require a new deployment. Preview and Development do not inherit these Production entries.
+
+Verified on the Vercel URL: Ready production deployment, driver sign-in and connected workspace, anonymous API rejection, manifest and service worker responses, and authenticated `/api/push` returning `enabled: true` with the public push key. The Account screen's Enable phone notifications button is available, and its browser check reported no console errors. The existing 37 tests and TypeScript check passed before publication; Vercel also completed its production build and TypeScript validation.
+
+## Phone testing on Vercel
+
+Open the Vercel URL on the phone and sign in with an existing sample account. On iPhone/iPad, add the site to the Home Screen, launch that icon, and sign in there. Open Account, tap Enable phone notifications, allow the system prompt, and tap Send test. Delivery and sound on a physical phone still need this on-device check. Phone notification, silent, and Focus settings control alert presentation. SMS remains unconfigured.
+
+## Earlier Sites / Cloudflare copy
+
+The configuration below describes the earlier copy. Its push settings remain incomplete; use the Vercel URL above for notification testing. Vercel settings were not copied to this Site.
+
 URL: https://rustic-grill-dispatch.kevnisay.chatgpt.site
 
 Published on 21 December 2026 through Sites / Cloudflare. The login page is public by the user's request. Application records remain protected by Supabase authentication and database policies.
@@ -16,7 +45,7 @@ The hosting checkout adapts the application with Vinext 1.4.9, Vite 8.4.4, and C
 
 Verified: production build, all 37 existing tests, root TypeScript check, hosting compatibility scan, manager login through the Worker preview, public HTTPS login page and app manifest, service worker, anonymous API rejection, and authenticated production workspace returning live manager data. Dependency installation reported zero known vulnerabilities.
 
-## Phone push configuration remains pending
+### Phone push configuration on the earlier Site remains pending
 
 At publication the authenticated production `/api/push` configuration reports `enabled: false`.
 
