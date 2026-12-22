@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DemoStore } from "../src/lib/demo";
 import { branchNavigationUrl, BRANCH_LOCATIONS } from "../src/lib/locations";
-import { driverJobs, driverNextStep } from "../src/lib/driver-flow";
+import {
+  driverJobs,
+  driverJourney,
+  driverNextStep,
+} from "../src/lib/driver-flow";
 
 test("branch navigation uses the exact Madinah and Makkah pickup pins", () => {
   assert.equal(
@@ -51,9 +55,22 @@ test("the single driver action follows the kitchen readiness and delivery stages
   order.kitchen_status = "preparing";
   assert.equal(driverNextStep(order), null);
   order.kitchen_status = "ready";
+  assert.equal(
+    driverNextStep(order),
+    null,
+    "ready food does not bypass manager arrival confirmation",
+  );
+  assert.equal(driverJourney(order).phase, "arrival_pending");
+  order.arrival_confirmed_at = new Date().toISOString();
+  assert.equal(driverNextStep(order)?.action, "pickup");
+  assert.equal(driverJourney(order).phase, "ready_to_collect");
+  order.picked_up_at = new Date().toISOString();
   assert.equal(driverNextStep(order)?.status, "out_for_delivery");
+  assert.equal(driverNextStep(order)?.label, "Start delivery");
+  assert.equal(driverJourney(order).phase, "collected");
   order.status = "out_for_delivery";
   assert.equal(driverNextStep(order)?.status, "delivered");
   order.status = "delivered";
   assert.equal(driverNextStep(order), null);
+  assert.equal(driverJourney(order).phase, "delivered");
 });

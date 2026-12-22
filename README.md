@@ -17,6 +17,10 @@ Admins have Home, Orders, Drivers, Branches, and Reports, with a direct “Needs
 
 Drivers have a dedicated interface with Deliveries, Earnings, and Account. Their current job stays visible across midnight and while offline; each delivery stage shows one next action. Pickup directions use the saved branch pin, customer directions appear after acceptance, and cash deliveries require collection confirmation before completion. Driver history shows references and earnings without private customer details.
 
+Available driver offers now start as compact accordion cards; expand an offer to review its map and accept it. The active delivery shows a six-step journey: accepted, restaurant arrival, food preparation, food collected, on the way, and delivered. The driver reports arrival, the branch manager confirms it from Orders → Confirm arrivals, and the driver then confirms food collection once the kitchen is ready. Start delivery is a separate action. Arrival confirmation and collection are enforced by the database, and collected orders cannot be released or cancelled through the pre-pickup controls. Completion shows the recorded delivery earnings.
+
+Apply `20261222144421_driver_pickup_sequence.sql` before deploying this UI to another database. It adds two nullable timestamps and protected RPCs while preserving existing statuses, order history, assignments, and accounting. Orders already out for delivery can still be completed. The migration was applied to the connected Rustic project; its 17 existing orders were preserved. The new flow was tested in the local fictional demo and PostgreSQL tests, without creating test orders in the live database.
+
 ## Connected sample workspace
 
 The local `.env.local` is configured for the user-approved `rustic-grill` project (`jofsmhgatpllljncnnuq`). Its main branch is labeled Production by Supabase and is being used as the empty sample workspace approved for this app. The schema and branch seed have been applied. The five sample accounts below are provisioned; the requested shared password is stored only in the ignored local environment file. `driver.03` is deliberately pending approval.

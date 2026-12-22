@@ -247,6 +247,9 @@ test("driver GPS is limited to an active assigned session, branch staff and owne
       session = await start();
       await report(session);
       await as(manager, "select public.mark_kitchen_ready($1)", [order]);
+      await as(d1, "select public.transition_order($1,'arrived')", [order]);
+      await as(manager, "select public.confirm_driver_arrival($1)", [order]);
+      await as(d1, "select public.collect_order($1)", [order]);
       await as(d1, "select public.transition_order($1,'out_for_delivery')", [
         order,
       ]);

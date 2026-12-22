@@ -25,6 +25,12 @@ Verified on the Vercel URL: Ready production deployment, driver sign-in and conn
 
 Open the Vercel URL on the phone and sign in with an existing sample account. On iPhone/iPad, add the site to the Home Screen, launch that icon, and sign in there. Open Account, tap Enable phone notifications, allow the system prompt, and tap Send test. Delivery and sound on a physical phone still need this on-device check. Phone notification, silent, and Focus settings control alert presentation. SMS remains unconfigured.
 
+## Driver pickup sequence update
+
+The driver UI now uses compact expandable offers and a six-step delivery journey. Driver arrival requires an explicit branch-manager confirmation; food collection and departure are separate driver actions. The manager has a Confirm arrivals filter and an arrival confirmation card above the order map.
+
+Migration `20261222144421_driver_pickup_sequence.sql` was applied through the signed-in dashboard to the existing Rustic project. Verification confirmed both timestamps, authenticated-only RPC execution, no anonymous execution or direct order updates, no exposed SECURITY DEFINER functions, and preservation of all 17 existing orders. Advisor Center showed the existing disabled leaked-password-protection warning and informational private-table/index findings; no arrival/collection function findings were listed. The 38 automated checks passed, and a fictional local browser delivery was exercised through acceptance, manager confirmation, kitchen readiness, collection, departure, cash confirmation, completion, and one earnings credit. No fictional live orders were created.
+
 ## Earlier Sites / Cloudflare copy
 
 The configuration below describes the earlier copy. Its push settings remain incomplete; use the Vercel URL above for notification testing. Vercel settings were not copied to this Site.

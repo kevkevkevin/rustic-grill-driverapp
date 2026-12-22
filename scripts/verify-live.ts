@@ -90,6 +90,12 @@ try {
   assert.equal(hidden.data!.length, 0);
   await call(winner.db, "accept_order", { target_order: first });
   await call(manager.db, "mark_kitchen_ready", { target_order: first });
+  await call(winner.db, "transition_order", {
+    target_order: first,
+    next_status: "arrived",
+  });
+  await call(manager.db, "confirm_driver_arrival", { target_order: first });
+  await call(winner.db, "collect_order", { target_order: first });
   await call(manager.db, "transition_order", {
     target_order: first,
     next_status: "out_for_delivery",

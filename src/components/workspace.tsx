@@ -52,6 +52,8 @@ import {
 } from "lucide-react";
 import { CoverageMap } from "./coverage-map";
 import { DriverWorkspace } from "./driver-workspace";
+import { DeliveryProgress } from "./delivery-progress";
+import { deliveryStatusLabel } from "@/lib/driver-flow";
 import { AddressPicker } from "./address-picker";
 import { StaffDeliveryMap } from "./staff-delivery-map";
 import {
@@ -423,6 +425,9 @@ export function Workspace() {
         tab === "all" ||
         (tab === "active" && active.includes(o)) ||
         (tab === "awaiting_driver" && o.status === "awaiting_driver") ||
+        (tab === "arrivals" &&
+          o.status === "arrived" &&
+          !o.arrival_confirmed_at) ||
         (tab === "delivered" && o.status === "delivered") ||
         (tab === "draft" && o.status === "draft"),
     )
@@ -973,6 +978,14 @@ export function Workspace() {
                         label: "Awaiting driver",
                         count: orders.filter(
                           (o) => o.status === "awaiting_driver",
+                        ).length,
+                      },
+                      {
+                        id: "arrivals",
+                        label: "Confirm arrivals",
+                        count: orders.filter(
+                          (o) =>
+                            o.status === "arrived" && !o.arrival_confirmed_at,
                         ).length,
                       },
                       {
@@ -1873,7 +1886,7 @@ function Status({ order }: { order: Order }) {
   return (
     <span className={`status-badge ${order.status}`}>
       <i />
-      {statusLabel[order.status]}
+      {deliveryStatusLabel(order) ?? statusLabel[order.status]}
     </span>
   );
 }
@@ -2256,6 +2269,30 @@ function OrderDetail({
             Kitchen {o.kitchen_status}
           </span>
         </div>
+        {manager && o.status === "arrived" && !o.arrival_confirmed_at && (
+          <div className="arrival-confirmation">
+            <MapPin size={24} />
+            <div>
+              <strong>The driver is at your restaurant</strong>
+              <p>
+                Check that {driver?.name ?? "the driver"} is at the counter,
+                then confirm their arrival.
+              </p>
+            </div>
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  { action: "confirm_arrival", order_id: o.id },
+                  "Driver arrival confirmed. They can collect the food when it’s ready.",
+                )
+              }
+            >
+              <Check size={17} /> Confirm driver arrival
+            </button>
+          </div>
+        )}
         <div className="journey">
           <span className="journey-stop">
             <Store size={18} />
@@ -2382,6 +2419,16 @@ function OrderDetail({
             </div>
           )}
         </div>
+        {o.driver_id && !terminal(o.status) && <DeliveryProgress order={o} />}
+        {manager && o.status === "arrived" && o.arrival_confirmed_at && (
+          <p className="detail-note">
+            {o.picked_up_at
+              ? "Food collected. The driver can now start delivery."
+              : o.kitchen_status === "ready"
+                ? "Arrival confirmed and food ready. Waiting for the driver to confirm collection."
+                : "Driver arrival confirmed. Mark the kitchen ready when the food is prepared."}
+          </p>
+        )}
         {manager && !terminal(o.status) && (
           <label className="reason-label">
             Update reason <span>required for delivery status changes</span>
@@ -2492,7 +2539,25 @@ function OrderDetail({
               {manager ? "Confirm arrival" : "I’ve arrived"}
             </button>
           )}
-          {(manager || mine) && ["assigned", "arrived"].includes(o.status) && (
+          {!manager &&
+            mine &&
+            o.status === "arrived" &&
+            o.arrival_confirmed_at &&
+            !o.picked_up_at && (
+              <button
+                className="btn primary"
+                disabled={busy || o.kitchen_status !== "ready"}
+                onClick={() =>
+                  void act(
+                    { action: "pickup", order_id: o.id },
+                    "Food collected. Start delivery when ready.",
+                  )
+                }
+              >
+                <Package size={16} /> Food collected
+              </button>
+            )}
+          {(manager || mine) && o.status === "arrived" && o.picked_up_at && (
             <button
               className="btn primary"
               disabled={
@@ -2502,7 +2567,7 @@ function OrderDetail({
               }
               onClick={() => change("out_for_delivery")}
             >
-              <Package size={16} /> Confirm pickup
+              <Bike size={16} /> Start delivery
             </button>
           )}
           {(manager || mine) && o.status === "out_for_delivery" && (
@@ -2519,6 +2584,7 @@ function OrderDetail({
             </button>
           )}
           {manager &&
+            !o.picked_up_at &&
             ["draft", "awaiting_driver", "assigned", "arrived"].includes(
               o.status,
             ) && (
@@ -2531,34 +2597,37 @@ function OrderDetail({
               </button>
             )}
         </div>
-        {(manager || mine) && ["assigned", "arrived"].includes(o.status) && (
-          <div className="release-assignment">
-            <label>
-              Release before pickup <span>requires a reason</span>
-              {!manager && (
-                <input
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Why can’t you complete this delivery?"
-                  maxLength={500}
-                />
-              )}
-            </label>
-            <button
-              className="text-button danger"
-              disabled={busy || !reason.trim()}
-              onClick={() => change("awaiting_driver")}
-            >
-              Release & reopen offer
-            </button>
-          </div>
-        )}
-        {o.status === "out_for_delivery" && (
-          <p className="detail-note">
-            An issue after pickup? Contact the branch manager. The assignment
-            stays with this driver.
-          </p>
-        )}
+        {(manager || mine) &&
+          !o.picked_up_at &&
+          ["assigned", "arrived"].includes(o.status) && (
+            <div className="release-assignment">
+              <label>
+                Release before pickup <span>requires a reason</span>
+                {!manager && (
+                  <input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Why can’t you complete this delivery?"
+                    maxLength={500}
+                  />
+                )}
+              </label>
+              <button
+                className="text-button danger"
+                disabled={busy || !reason.trim()}
+                onClick={() => change("awaiting_driver")}
+              >
+                Release & reopen offer
+              </button>
+            </div>
+          )}
+        {(o.status === "out_for_delivery" || o.picked_up_at) &&
+          !terminal(o.status) && (
+            <p className="detail-note">
+              An issue after pickup? Contact the branch manager. The assignment
+              stays with this driver.
+            </p>
+          )}
       </div>
     </Modal>
   );

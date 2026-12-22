@@ -70,6 +70,14 @@ export async function liveCommand(db: SupabaseClient, cmd: Command) {
         target_order: cmd.order_id,
       });
       break;
+    case "confirm_arrival":
+      result = await db.rpc("confirm_driver_arrival", {
+        target_order: cmd.order_id,
+      });
+      break;
+    case "pickup":
+      result = await db.rpc("collect_order", { target_order: cmd.order_id });
+      break;
     case "broadcast":
       result = await db.rpc("publish_order", { target_order: cmd.order_id });
       break;

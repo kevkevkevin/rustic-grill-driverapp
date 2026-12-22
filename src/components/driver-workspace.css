@@ -1,3 +1,231 @@
+.offer-summary {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 112px;
+  padding: 19px;
+  text-align: left;
+  border-radius: 14px;
+  background: #fff;
+}
+.offer-summary:focus-visible {
+  outline: 3px solid #a31c20;
+  outline-offset: 3px;
+}
+.offer-summary:hover {
+  background: #fcfaf8;
+}
+.offer-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #f9efeb;
+  color: #a31c20;
+  border-radius: 12px;
+}
+.offer-summary-route {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.offer-summary-route > span,
+.offer-summary-route small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #687164;
+}
+.offer-summary-route strong {
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.offer-summary-earning {
+  display: grid;
+  gap: 5px;
+  text-align: right;
+  white-space: nowrap;
+}
+.offer-summary-earning small {
+  font-size: 12px;
+  color: #687164;
+}
+.offer-summary-earning strong {
+  font-size: 16px;
+  color: #31594a;
+}
+.offer-summary-chevron {
+  color: #6c7667;
+  transition: transform 0.18s ease;
+}
+.driver-offer.expanded .offer-summary-chevron {
+  transform: rotate(180deg);
+}
+.offer-expanded {
+  border-top: 1px solid #e8eae3;
+  padding: 20px;
+}
+.delivery-journey {
+  padding: 20px 24px;
+  border-bottom: 1px solid #edf0e6;
+}
+.journey-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: #52624e;
+  font-size: 13px;
+}
+.journey-heading strong {
+  color: #a31c20;
+  font-weight: 600;
+}
+.journey-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.journey-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  padding: 12px 5px;
+  border: 1px solid #e8eae5;
+  border-radius: 12px;
+  color: #727c6c;
+  background: #fafbf8;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.journey-node {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #eef0ea;
+  color: #7a8671;
+}
+.journey-steps small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #727c6c;
+}
+.journey-steps .done {
+  color: #356548;
+  border-color: #dce9df;
+  background: #f3f8f3;
+}
+.journey-steps .done .journey-node {
+  color: #356548;
+  background: #dfecdf;
+}
+.journey-steps .current {
+  color: #a31c20;
+  border-color: #d8aaa9;
+  background: #fcf1ee;
+  box-shadow: 0 0 0 2px #a31c2009;
+  font-weight: 600;
+}
+.journey-steps .current .journey-node {
+  background: #a31c20;
+  color: white;
+  box-shadow: 0 0 0 4px #a31c2010;
+}
+.driver-completed {
+  border: 1px solid #dae7d9;
+  border-radius: 18px;
+  padding: 30px 22px 22px;
+  text-align: center;
+  background: #fff;
+}
+.completed-check {
+  display: inline-grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #e7f1e5;
+  color: #356548;
+  margin-bottom: 16px;
+}
+.driver-completed h2 {
+  font-size: 27px;
+  margin: 8px 0;
+}
+.driver-completed > p {
+  color: #62715b;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.driver-completed .delivery-journey {
+  border: 0;
+  padding: 25px 0;
+  text-align: left;
+}
+.driver-completed > button {
+  width: 100%;
+}
+.arrival-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px;
+  border: 1px solid #e1c2b7;
+  border-radius: 12px;
+  background: #fff5ee;
+  margin: 18px 0;
+}
+.arrival-confirmation > div {
+  flex: 1;
+  min-width: 150px;
+}
+.arrival-confirmation strong {
+  display: block;
+  color: #7c352c;
+}
+.arrival-confirmation p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #795e50;
+  margin-top: 5px;
+}
+@media (max-width: 760px) {
+  .journey-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .delivery-journey {
+    padding: 18px;
+  }
+  .offer-summary {
+    gap: 9px;
+    padding: 15px;
+    grid-template-columns: 34px minmax(0, 1fr) auto 16px;
+  }
+  .offer-summary-icon {
+    width: 34px;
+    height: 38px;
+  }
+  .offer-summary-route strong,
+  .offer-summary-earning strong {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-summary-chevron {
+    transition: none;
+  }
+}
 .driver-app {
   min-height: 100dvh;
   background: #f7f7f3;
@@ -202,7 +430,7 @@
   background: white;
   border: 1px solid #e3e5db;
   border-radius: 14px;
-  padding: 22px;
+  padding: 0;
   box-shadow: 0 4px 10px #293a1b03;
 }
 .offer-header {
@@ -1176,7 +1404,7 @@
     font-size: 18px;
   }
   .driver-offer {
-    padding: 20px;
+    padding: 0;
   }
   .offer-route strong {
     font-size: 18px;

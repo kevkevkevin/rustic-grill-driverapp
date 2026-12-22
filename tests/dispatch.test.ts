@@ -48,6 +48,27 @@ test("exclusive claims, single active job, and private customer access", async (
     /not allowed/,
   );
   s.command(manager, { action: "kitchen", order_id: offer.id });
+  s.command(d1, { action: "status", order_id: offer.id, status: "arrived" });
+  assert.throws(
+    () => s.command(d1, { action: "pickup", order_id: offer.id }),
+    /Arrival must be confirmed/,
+  );
+  assert.throws(
+    () => s.command(d1, { action: "confirm_arrival", order_id: offer.id }),
+    /manager/,
+  );
+  s.command(manager, { action: "confirm_arrival", order_id: offer.id });
+  s.command(d1, { action: "pickup", order_id: offer.id });
+  assert.throws(
+    () =>
+      s.command(d1, {
+        action: "status",
+        order_id: offer.id,
+        status: "awaiting_driver",
+        reason: "Already collected",
+      }),
+    /not allowed/,
+  );
   assert.throws(
     () =>
       s.command(manager, {

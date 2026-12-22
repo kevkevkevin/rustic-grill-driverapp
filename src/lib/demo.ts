@@ -317,6 +317,8 @@ export class DemoStore {
       order.status = "assigned";
       order.driver_id = user.id;
       order.accepted_earnings = Math.round(order.delivery_fee * 0.8);
+      order.arrival_confirmed_at = null;
+      order.picked_up_at = null;
       driver.busy = true;
       this.log(order, user, "Accepted the delivery");
       return order.id;
@@ -347,6 +349,38 @@ export class DemoStore {
       this.log(order, user, "Published the offer to available drivers");
       return;
     }
+    if (cmd.action === "confirm_arrival") {
+      if (!manager)
+        throw new Error("Only this branch’s manager can confirm arrival.");
+      if (order.arrival_confirmed_at) return;
+      if (order.status !== "arrived" || !order.driver_id)
+        throw new Error("The driver must report arrival first.");
+      order.arrival_confirmed_at = new Date().toISOString();
+      this.log(order, user, "Confirmed driver arrival");
+      return;
+    }
+    if (cmd.action === "pickup") {
+      if (
+        !driver ||
+        driver.approval !== "approved" ||
+        order.driver_id !== user.id
+      )
+        throw new Error(
+          "Only the assigned driver can confirm food collection.",
+        );
+      if (order.picked_up_at) return;
+      if (
+        order.status !== "arrived" ||
+        !order.arrival_confirmed_at ||
+        order.kitchen_status !== "ready"
+      )
+        throw new Error(
+          "Arrival must be confirmed and the kitchen must be ready before collecting food.",
+        );
+      order.picked_up_at = new Date().toISOString();
+      this.log(order, user, "Collected the food");
+      return;
+    }
     if (cmd.action === "status") {
       if (
         !manager &&
@@ -359,21 +393,27 @@ export class DemoStore {
       if (terminal(order.status))
         throw new Error("This order is already closed.");
       const allowed =
-        (cmd.status === "arrived" && order.status === "assigned") ||
+        (cmd.status === "arrived" &&
+          order.status === "assigned" &&
+          order.driver_id === user.id) ||
         (cmd.status === "out_for_delivery" &&
-          ["assigned", "arrived"].includes(order.status) &&
+          order.status === "arrived" &&
+          !!order.arrival_confirmed_at &&
+          !!order.picked_up_at &&
           order.kitchen_status === "ready") ||
         (cmd.status === "delivered" && order.status === "out_for_delivery") ||
         (cmd.status === "awaiting_driver" &&
-          ["assigned", "arrived"].includes(order.status)) ||
+          ["assigned", "arrived"].includes(order.status) &&
+          !order.picked_up_at) ||
         (cmd.status === "cancelled" &&
           manager &&
           ["draft", "awaiting_driver", "assigned", "arrived"].includes(
             order.status,
-          ));
+          ) &&
+          !order.picked_up_at);
       if (!allowed)
         throw new Error(
-          "This status change is not allowed. The kitchen must be ready before pickup.",
+          "This status change is not allowed. Confirm arrival, kitchen readiness and food collection before starting delivery.",
         );
       if (
         (manager || ["cancelled", "awaiting_driver"].includes(cmd.status)) &&
@@ -406,6 +446,8 @@ export class DemoStore {
       if (cmd.status === "awaiting_driver") {
         order.driver_id = null;
         order.accepted_earnings = null;
+        order.arrival_confirmed_at = null;
+        order.picked_up_at = null;
       }
       order.status = cmd.status;
       this.log(

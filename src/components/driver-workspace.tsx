@@ -22,7 +22,8 @@ import {
   X,
 } from "lucide-react";
 import { branchNavigationUrl, navigationUrl } from "@/lib/locations";
-import { driverJobs, driverNextStep } from "@/lib/driver-flow";
+import { driverJobs, driverJourney, driverNextStep } from "@/lib/driver-flow";
+import { DeliveryProgress } from "./delivery-progress";
 import { OrderRouteMap } from "./delivery-map";
 import { PhoneNotifications } from "./phone-notifications";
 import {
@@ -71,6 +72,11 @@ export function DriverWorkspace({
     "deliveries",
   );
   const [demoMenu, setDemoMenu] = useState(false);
+  const [expandedOffer, setExpandedOffer] = useState<string | null>(null);
+  const [completedDelivery, setCompletedDelivery] = useState<Pick<
+    Order,
+    "reference" | "accepted_earnings"
+  > | null>(null);
   const driver = data.drivers.find((d) => d.id === data.user.id);
   const approved = driver?.approval === "approved";
   const { active, offers, history } = driverJobs(data);
@@ -108,6 +114,8 @@ export function DriverWorkspace({
   useEffect(() => {
     if (!notificationTarget) return;
     setPage("deliveries");
+    setExpandedOffer(notificationTarget.id);
+    setCompletedDelivery(null);
     const timer = setTimeout(() => {
       const target =
         document.getElementById(`driver-offer-${notificationTarget.id}`) ||
@@ -254,7 +262,35 @@ export function DriverWorkspace({
                 busy={busy}
                 act={act}
                 tracking={tracking}
+                onDelivered={(order) =>
+                  setCompletedDelivery({
+                    reference: order.reference,
+                    accepted_earnings: order.accepted_earnings,
+                  })
+                }
               />
+            ) : completedDelivery ? (
+              <section className="driver-completed" role="status">
+                <span className="completed-check">
+                  <CheckCheck size={32} />
+                </span>
+                <p>#{completedDelivery.reference}</p>
+                <h2>Delivery complete</h2>
+                <p>
+                  Nice work. SAR{" "}
+                  {money(completedDelivery.accepted_earnings ?? 0, true)} has
+                  been added to your earnings.
+                </p>
+                <DeliveryProgress
+                  order={{ status: "delivered", kitchen_status: "ready" }}
+                />
+                <button
+                  className="driver-button primary"
+                  onClick={() => setCompletedDelivery(null)}
+                >
+                  Back to deliveries
+                </button>
+              </section>
             ) : approved && driver?.online ? (
               <section className="driver-offers">
                 <div className="driver-section-heading">
@@ -274,6 +310,12 @@ export function DriverWorkspace({
                         )}
                         busy={busy}
                         act={act}
+                        expanded={expandedOffer === order.id}
+                        onToggle={() =>
+                          setExpandedOffer(
+                            expandedOffer === order.id ? null : order.id,
+                          )
+                        }
                       />
                     ))}
                   </div>
@@ -530,36 +572,43 @@ type ActionProps = {
   act: Props["act"];
 };
 
-function Offer({ order, branch, busy, act }: ActionProps) {
+function Offer({
+  order,
+  branch,
+  busy,
+  act,
+  expanded,
+  onToggle,
+}: ActionProps & { expanded: boolean; onToggle: () => void }) {
   const pickup = branchNavigationUrl(branch);
   return (
-    <article className="driver-offer" id={`driver-offer-${order.id}`}>
-      <div className="offer-header">
-        <span className="offer-order">#{order.reference}</span>
-        <span className={`offer-kitchen ${order.kitchen_status}`}>
-          <CookingPot size={15} />
-          {order.kitchen_status === "ready" ? "Ready for pickup" : "Preparing"}
+    <article
+      className={`driver-offer ${expanded ? "expanded" : ""}`}
+      id={`driver-offer-${order.id}`}
+    >
+      <button
+        className="offer-summary"
+        aria-expanded={expanded}
+        aria-controls={`offer-details-${order.id}`}
+        onClick={onToggle}
+      >
+        <span className="offer-summary-icon">
+          <Store size={22} />
         </span>
-      </div>
-      <div className="offer-route">
-        <span>
-          <Store size={19} />
+        <span className="offer-summary-route">
           <span>
-            Pick up from
-            <strong>Rustic Grill · {branch?.name ?? "Restaurant"}</strong>
+            #{order.reference} · {branch?.name ?? "Restaurant"}
           </span>
+          <strong>{order.district}</strong>
+          <small>
+            {order.kitchen_status === "ready"
+              ? "Ready for pickup"
+              : `Preparing · ${order.prep_minutes} min`}{" "}
+            · {order.payment === "cash" ? "Cash" : "Prepaid"}
+          </small>
         </span>
-        <span>
-          <MapPin size={19} />
-          <span>
-            Deliver to<strong>{order.district}</strong>
-          </span>
-        </span>
-      </div>
-      <OrderRouteMap order={order} branch={branch} />
-      <div className="offer-payment">
-        <div>
-          <small>Your earnings</small>
+        <span className="offer-summary-earning">
+          <small>You earn</small>
           <strong>
             SAR{" "}
             {money(
@@ -567,54 +616,102 @@ function Offer({ order, branch, busy, act }: ActionProps) {
               true,
             )}
           </strong>
-        </div>
-        <span>{order.payment === "cash" ? "Cash on delivery" : "Prepaid"}</span>
-      </div>
-      <p className="offer-privacy">
-        <ShieldCheck size={15} />
-        Customer details unlock after acceptance.
-      </p>
-      <div className="offer-actions">
-        <button
-          className="driver-button secondary"
-          disabled={busy}
-          onClick={() =>
-            void act(
-              { action: "decline", order_id: order.id },
-              "Offer skipped for you.",
-            )
-          }
-        >
-          Skip
-        </button>
-        <button
-          className="driver-button primary"
-          disabled={busy}
-          onClick={() =>
-            void act(
-              { action: "accept", order_id: order.id },
-              "Delivery accepted. Your next step is below.",
-            )
-          }
-        >
-          {busy ? (
-            <LoaderCircle size={18} className="spin" />
-          ) : (
-            <Check size={18} />
+        </span>
+        <ChevronDown
+          className="offer-summary-chevron"
+          size={20}
+          aria-hidden="true"
+        />
+      </button>
+      {expanded && (
+        <div className="offer-expanded" id={`offer-details-${order.id}`}>
+          <div className="offer-header">
+            <span className="offer-order">#{order.reference}</span>
+            <span className={`offer-kitchen ${order.kitchen_status}`}>
+              <CookingPot size={15} />
+              {order.kitchen_status === "ready"
+                ? "Ready for pickup"
+                : "Preparing"}
+            </span>
+          </div>
+          <div className="offer-route">
+            <span>
+              <Store size={19} />
+              <span>
+                Pick up from
+                <strong>Rustic Grill · {branch?.name ?? "Restaurant"}</strong>
+              </span>
+            </span>
+            <span>
+              <MapPin size={19} />
+              <span>
+                Deliver to<strong>{order.district}</strong>
+              </span>
+            </span>
+          </div>
+          <OrderRouteMap order={order} branch={branch} />
+          <div className="offer-payment">
+            <div>
+              <small>Your earnings</small>
+              <strong>
+                SAR{" "}
+                {money(
+                  order.offer_earnings ?? Math.round(order.delivery_fee * 0.8),
+                  true,
+                )}
+              </strong>
+            </div>
+            <span>
+              {order.payment === "cash" ? "Cash on delivery" : "Prepaid"}
+            </span>
+          </div>
+          <p className="offer-privacy">
+            <ShieldCheck size={15} />
+            Customer details unlock after acceptance.
+          </p>
+          <div className="offer-actions">
+            <button
+              className="driver-button secondary"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  { action: "decline", order_id: order.id },
+                  "Offer skipped for you.",
+                )
+              }
+            >
+              Skip
+            </button>
+            <button
+              className="driver-button primary"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  { action: "accept", order_id: order.id },
+                  "Delivery accepted. Your next step is below.",
+                )
+              }
+            >
+              {busy ? (
+                <LoaderCircle size={18} className="spin" />
+              ) : (
+                <Check size={18} />
+              )}
+              Accept delivery
+            </button>
+          </div>
+          {pickup && (
+            <a
+              className="offer-pickup-link"
+              href={pickup}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Navigation size={15} />
+              View pickup location
+            </a>
           )}
-          Accept delivery
-        </button>
-      </div>
-      {pickup && (
-        <a
-          className="offer-pickup-link"
-          href={pickup}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Navigation size={15} />
-          View pickup location
-        </a>
+        </div>
       )}
     </article>
   );
@@ -626,10 +723,15 @@ function ActiveDelivery({
   busy,
   act,
   tracking,
-}: ActionProps & { tracking: DriverTracking }) {
+  onDelivered,
+}: ActionProps & {
+  tracking: DriverTracking;
+  onDelivered: (order: Order) => void;
+}) {
   const [cashConfirmed, setCashConfirmed] = useState(false),
     [reason, setReason] = useState("");
   const next = driverNextStep(order),
+    journey = driverJourney(order),
     out = order.status === "out_for_delivery";
   const pickup = branchNavigationUrl(branch);
   const destination = order.details
@@ -637,7 +739,6 @@ function ActiveDelivery({
       ? navigationUrl(order.details.latitude, order.details.longitude)
       : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${order.details.address}, ${order.district}, Saudi Arabia`)}`
     : null;
-  const step = out ? 2 : order.status === "arrived" ? 1 : 0;
   return (
     <section className="active-delivery" id="driver-active-delivery">
       <div className="active-delivery-header">
@@ -647,21 +748,15 @@ function ActiveDelivery({
           SAR {money(order.accepted_earnings ?? 0, true)}
         </span>
       </div>
-      <ol className="driver-progress" aria-label="Delivery progress">
-        {["At restaurant", "Picked up", "Delivered"].map((label, i) => (
-          <li
-            key={label}
-            className={i < step ? "done" : i === step ? "current" : ""}
-          >
-            <span>{i < step ? <Check size={14} /> : i + 1}</span>
-            {label}
-          </li>
-        ))}
-      </ol>
+      <DeliveryProgress order={order} />
       <div className="driver-next">
         <span className="driver-next-icon">
-          {out ? (
+          {out || order.picked_up_at ? (
             <Bike size={28} />
+          ) : journey.phase === "arrival_pending" ? (
+            <ShieldCheck size={28} />
+          ) : journey.phase === "waiting_for_food" ? (
+            <CookingPot size={28} />
           ) : order.status === "arrived" ? (
             <Package size={28} />
           ) : (
@@ -669,89 +764,10 @@ function ActiveDelivery({
           )}
         </span>
         <div>
-          <h2>
-            {out
-              ? "Deliver to the customer"
-              : order.status === "arrived"
-                ? order.kitchen_status === "ready"
-                  ? "Your order is ready"
-                  : "Wait for the kitchen"
-                : "Head to the restaurant"}
-          </h2>
-          <p>
-            {out
-              ? "Navigate to the address, then confirm delivery."
-              : order.status === "arrived"
-                ? order.kitchen_status === "ready"
-                  ? "Collect the order and confirm pickup below."
-                  : "We’ll update this page as soon as the order is ready."
-                : `Pick up your order from Rustic Grill ${branch?.name ?? ""}.`}
-          </p>
+          <h2>{journey.title}</h2>
+          <p>{journey.description}</p>
         </div>
       </div>
-      <div className="driver-destination">
-        <span className="driver-eyebrow">
-          {out ? "DELIVERY ADDRESS" : "PICKUP LOCATION"}
-        </span>
-        <h3>
-          {out
-            ? order.district
-            : `Rustic Grill · ${branch?.name ?? "Restaurant"}`}
-        </h3>
-        <p>{out ? order.details?.address : branch?.address}</p>
-        {(out ? destination : pickup) && (
-          <a
-            className="driver-button navigation"
-            href={(out ? destination : pickup)!}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Navigation size={20} />
-            {out ? "Navigate to customer" : "Navigate to restaurant"}
-          </a>
-        )}
-      </div>
-      <DriverTrackingPanel tracking={tracking} />
-      <OrderRouteMap
-        order={order}
-        branch={branch}
-        driverLocation={tracking.location}
-        showTracking
-      />
-      {!out && (
-        <div className={`driver-kitchen ${order.kitchen_status}`}>
-          <CookingPot size={19} />
-          <strong>
-            {order.kitchen_status === "ready"
-              ? "Kitchen ready"
-              : "Kitchen preparing"}
-          </strong>
-          <span>
-            {order.kitchen_status === "ready"
-              ? "Ready to collect"
-              : "Updates automatically"}
-          </span>
-        </div>
-      )}
-      {order.details && (
-        <div className="driver-customer">
-          <div>
-            <UserRound size={21} />
-            <span>
-              <strong>{order.details.customer_name}</strong>
-              <small>Customer</small>
-            </span>
-            <a
-              href={`tel:${order.details.phone}`}
-              className="driver-button secondary"
-            >
-              <Phone size={18} />
-              Call
-            </a>
-          </div>
-          {order.details.notes && <p>{order.details.notes}</p>}
-        </div>
-      )}
       {out && (
         <div className={`driver-payment-confirm ${order.payment}`}>
           <Wallet size={22} />
@@ -789,30 +805,37 @@ function ActiveDelivery({
                 order.payment === "cash" &&
                 !cashConfirmed)
             }
-            onClick={() =>
-              void act(
-                {
-                  action: "status",
-                  order_id: order.id,
-                  status: next.status,
-                  cash_collected: cashConfirmed
-                    ? order.food_total + order.delivery_fee
-                    : undefined,
-                },
+            onClick={async () => {
+              const updated = await act(
+                next.action === "pickup"
+                  ? { action: "pickup", order_id: order.id }
+                  : {
+                      action: "status",
+                      order_id: order.id,
+                      status: next.status,
+                      cash_collected: cashConfirmed
+                        ? order.food_total + order.delivery_fee
+                        : undefined,
+                    },
                 next.status === "delivered"
                   ? "Delivery completed. Your earnings have been recorded."
-                  : next.status === "arrived"
-                    ? "Arrival confirmed. Check the kitchen status for pickup."
-                    : "Pickup confirmed. You’re ready to deliver.",
-              )
-            }
+                  : next.action === "pickup"
+                    ? "Food collected. Start delivery when you’re ready to leave."
+                    : next.status === "arrived"
+                      ? "Arrival sent. Your manager will confirm you’re at the restaurant."
+                      : "Delivery started. Follow the route to the customer.",
+              );
+              if (updated && next.status === "delivered") onDelivered(order);
+            }}
           >
             {busy ? (
               <LoaderCircle size={21} className="spin" />
             ) : next.status === "delivered" ? (
               <CheckCheck size={21} />
-            ) : next.status === "out_for_delivery" ? (
+            ) : next.action === "pickup" ? (
               <Package size={21} />
+            ) : next.status === "out_for_delivery" ? (
+              <Bike size={21} />
             ) : (
               <MapPin size={21} />
             )}{" "}
@@ -821,11 +844,76 @@ function ActiveDelivery({
         ) : (
           <div className="driver-waiting">
             <Clock3 size={20} />
-            Waiting for the kitchen to mark this order ready.
+            {journey.phase === "arrival_pending"
+              ? "Waiting for your manager to confirm arrival."
+              : "Waiting for the kitchen to mark this order ready."}
           </div>
         )}
       </div>
-      {!out ? (
+      <div className="driver-destination">
+        <span className="driver-eyebrow">
+          {out ? "DELIVERY ADDRESS" : "PICKUP LOCATION"}
+        </span>
+        <h3>
+          {out
+            ? order.district
+            : `Rustic Grill · ${branch?.name ?? "Restaurant"}`}
+        </h3>
+        <p>{out ? order.details?.address : branch?.address}</p>
+        {(out ? destination : pickup) && (
+          <a
+            className="driver-button navigation"
+            href={(out ? destination : pickup)!}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Navigation size={20} />
+            {out ? "Navigate to customer" : "Navigate to restaurant"}
+          </a>
+        )}
+      </div>
+      <DriverTrackingPanel tracking={tracking} />
+      <OrderRouteMap
+        order={order}
+        branch={branch}
+        driverLocation={tracking.location}
+        showTracking
+      />
+      {!out && !order.picked_up_at && (
+        <div className={`driver-kitchen ${order.kitchen_status}`}>
+          <CookingPot size={19} />
+          <strong>
+            {order.kitchen_status === "ready"
+              ? "Kitchen ready"
+              : "Kitchen preparing"}
+          </strong>
+          <span>
+            {order.kitchen_status === "ready"
+              ? "Ready to collect"
+              : "Updates automatically"}
+          </span>
+        </div>
+      )}
+      {order.details && (
+        <div className="driver-customer">
+          <div>
+            <UserRound size={21} />
+            <span>
+              <strong>{order.details.customer_name}</strong>
+              <small>Customer</small>
+            </span>
+            <a
+              href={`tel:${order.details.phone}`}
+              className="driver-button secondary"
+            >
+              <Phone size={18} />
+              Call
+            </a>
+          </div>
+          {order.details.notes && <p>{order.details.notes}</p>}
+        </div>
+      )}
+      {!out && !order.picked_up_at ? (
         <details className="driver-release">
           <summary>Unable to pick up this delivery?</summary>
           <p>Release it before pickup so another driver can help.</p>

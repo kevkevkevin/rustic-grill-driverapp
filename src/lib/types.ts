@@ -51,6 +51,8 @@ export type Order = {
   accepted_earnings: number | null;
   offer_earnings?: number;
   completed_at: string | null;
+  arrival_confirmed_at?: string | null;
+  picked_up_at?: string | null;
   cash_collected: number | null;
   external_reference: string;
   details?: PrivateDetails;
@@ -96,6 +98,7 @@ export type NewOrder = {
 export type Command =
   | { action: "create"; order: NewOrder }
   | { action: "accept" | "decline" | "broadcast" | "kitchen"; order_id: string }
+  | { action: "confirm_arrival" | "pickup"; order_id: string }
   | {
       action: "status";
       order_id: string;
