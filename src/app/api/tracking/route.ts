@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requestContext } from "@/lib/request-context";
 import { demoTracking } from "@/lib/demo-tracking";
+import { demoOnlineLocations } from "@/lib/demo-online-location";
 import { validTrackingFix, type TrackingCommand } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,43 @@ export async function GET(req: NextRequest) {
     const { user, db } = await requestContext(req),
       id = req.nextUrl.searchParams.get("order_id");
     if (!uuid(id)) return reply({ error: "Choose a delivery." }, 400);
-    if (!db) return reply({ location: demoTracking.read(user, id!) });
+    if (!db) {
+      const { getDemoStore } = await import("@/lib/demo");
+      const order = getDemoStore()
+        .snapshot(user)
+        .orders.find((o) => o.id === id);
+      const presence =
+        order &&
+        ["assigned", "arrived", "out_for_delivery"].includes(order.status)
+          ? demoOnlineLocations
+              .read(user)
+              .find((l) => l.driver_id === order.driver_id)
+          : null;
+      return reply({
+        location: presence
+          ? { ...presence, order_id: id }
+          : demoTracking.read(user, id!),
+      });
+    }
+    const order = await db
+      .from("orders")
+      .select("driver_id,status")
+      .eq("id", id)
+      .maybeSingle();
+    if (order.error) throw new Error(order.error.message);
+    if (
+      order.data?.driver_id &&
+      ["assigned", "arrived", "out_for_delivery"].includes(order.data.status)
+    ) {
+      const presence = await db
+        .from("online_driver_locations")
+        .select("driver_id,latitude,longitude,accuracy,captured_at,received_at")
+        .eq("driver_id", order.data.driver_id)
+        .maybeSingle();
+      if (presence.error) throw new Error(presence.error.message);
+      if (presence.data)
+        return reply({ location: { ...presence.data, order_id: id } });
+    }
     const result = await db
       .from("driver_locations")
       .select(

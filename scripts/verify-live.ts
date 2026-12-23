@@ -61,8 +61,14 @@ const orderInput = {
 };
 const orderIds: string[] = [];
 try {
-  await call(one.db, "set_availability", { is_online: true });
-  await call(two.db, "set_availability", { is_online: true });
+  const gps = {
+    lat: 24.49,
+    lon: 39.59,
+    accuracy_metres: 15,
+    captured: new Date().toISOString(),
+  };
+  await call(one.db, "start_online_tracking", gps);
+  await call(two.db, "start_online_tracking", gps);
   const first = await call(manager.db, "create_order", { input: orderInput });
   orderIds.push(first);
   const before = await two.db

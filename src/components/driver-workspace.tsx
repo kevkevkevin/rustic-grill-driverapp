@@ -28,7 +28,8 @@ import { OrderRouteMap } from "./delivery-map";
 import { PhoneNotifications } from "./phone-notifications";
 import {
   DriverTrackingPanel,
-  useDriverTracking,
+  OnlineLocationPrompt,
+  useOnlineDriverTracking,
   type DriverTracking,
 } from "./driver-tracking";
 import {
@@ -80,10 +81,14 @@ export function DriverWorkspace({
   const driver = data.drivers.find((d) => d.id === data.user.id);
   const approved = driver?.approval === "approved";
   const { active, offers, history } = driverJobs(data);
-  const tracking = useDriverTracking(
-    approved ? (active?.id ?? null) : null,
-    data.user.id,
-  );
+  const tracking = useOnlineDriverTracking(data.user.id, approved, onRefresh);
+  const [locationPrompt, setLocationPrompt] = useState(false);
+  useEffect(() => {
+    if (approved && driver?.online) setLocationPrompt(true);
+    // Every online session starts with an explicit location choice. Refreshing
+    // never silently requests GPS permission.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.user.id, approved]);
   useEffect(() => {
     if (page !== "deliveries") return;
     if (active)
@@ -229,18 +234,29 @@ export function DriverWorkspace({
               <button
                 className={`driver-button ${driver?.online ? "secondary" : "primary"}`}
                 disabled={busy || !approved}
-                onClick={() =>
-                  void act(
-                    { action: "availability", online: !driver?.online },
-                    driver?.online
-                      ? "You’re offline. Your current delivery stays assigned."
-                      : "You’re online. You can now accept offers.",
+                onClick={async () => {
+                  if (!driver?.online) {
+                    setLocationPrompt(true);
+                    return;
+                  }
+                  if (
+                    await act(
+                      { action: "availability", online: false },
+                      "You’re offline. Your current delivery stays assigned.",
+                    )
                   )
-                }
+                    await tracking.stop();
+                }}
               >
                 {driver?.online ? "Go offline" : "Go online"}
               </button>
             </section>
+            {approved && (driver?.online || tracking.error) && (
+              <DriverTrackingPanel
+                tracking={tracking}
+                onEnable={() => setLocationPrompt(true)}
+              />
+            )}
             {!approved && (
               <div className="driver-notice">
                 <ShieldCheck size={23} />
@@ -534,6 +550,11 @@ export function DriverWorkspace({
           </>
         )}
       </main>
+      <OnlineLocationPrompt
+        open={locationPrompt}
+        tracking={tracking}
+        onClose={() => setLocationPrompt(false)}
+      />
       <nav className="driver-bottom-nav" aria-label="Driver navigation">
         {[
           { id: "deliveries", label: "Deliveries", icon: Bike },
@@ -872,11 +893,14 @@ function ActiveDelivery({
           </a>
         )}
       </div>
-      <DriverTrackingPanel tracking={tracking} />
       <OrderRouteMap
         order={order}
         branch={branch}
-        driverLocation={tracking.location}
+        driverLocation={
+          tracking.location
+            ? { ...tracking.location, order_id: order.id }
+            : null
+        }
         showTracking
       />
       {!out && !order.picked_up_at && (

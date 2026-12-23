@@ -56,6 +56,7 @@ import { DeliveryProgress } from "./delivery-progress";
 import { deliveryStatusLabel } from "@/lib/driver-flow";
 import { AddressPicker } from "./address-picker";
 import { StaffDeliveryMap } from "./staff-delivery-map";
+import { OnlineDriverMap } from "./online-driver-map";
 import {
   PhoneNotifications,
   PhoneNotificationListener,
@@ -1271,6 +1272,7 @@ export function Workspace() {
 
           {page === "drivers" && (
             <>
+              <OnlineDriverMap drivers={fleet} branches={data.branches} />
               <div className="page-summary">
                 <span>
                   <strong>{approved.length}</strong> approved drivers

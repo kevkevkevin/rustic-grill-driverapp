@@ -226,6 +226,137 @@
     transition: none;
   }
 }
+
+.driver-location-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border: 0;
+  border-radius: 24px;
+  padding: 28px;
+  color: #282524;
+  box-shadow: 0 24px 90px #20171633;
+}
+.driver-location-dialog::backdrop {
+  background: #21151288;
+  backdrop-filter: blur(4px);
+}
+.driver-location-symbol {
+  display: inline-flex;
+  padding: 17px;
+  border-radius: 20px;
+  background: #faeeee;
+  color: #a31c20;
+}
+.driver-location-dialog h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 20px 0 12px;
+  letter-spacing: -0.5px;
+}
+.driver-location-dialog p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+.driver-location-dialog .location-prompt-note {
+  color: #756c65;
+  font-size: 13px;
+}
+.driver-location-dialog .driver-button {
+  width: 100%;
+  margin-top: 10px;
+}
+.online-driver-panel {
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+.online-driver-panel .panel-header {
+  padding-bottom: 18px;
+  align-items: center;
+  gap: 16px;
+}
+.online-driver-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.online-driver-panel .panel-header p {
+  color: #7a726b;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.online-map-refresh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #567263;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.online-driver-panel .rustic-map {
+  margin: 0 20px;
+}
+.online-fleet-map {
+  height: 330px;
+}
+.online-location-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  padding: 18px 22px 8px;
+}
+.online-location-list > div {
+  display: grid;
+  grid-template-columns: 8px 1fr;
+  align-items: center;
+  gap: 5px 9px;
+}
+.online-location-list strong {
+  font-size: 13px;
+}
+.online-location-list div > span:last-child {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7a726b;
+}
+.online-location-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ada69f;
+}
+.online-location-dot.live {
+  background: #16815b;
+}
+.online-location-dot.stale {
+  background: #b77717;
+}
+.online-map-note,
+.online-map-empty {
+  margin: 12px 22px 20px;
+  color: #7a726b;
+  line-height: 1.6;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .driver-location-dialog {
+    padding: 24px;
+  }
+  .online-map-refresh {
+    display: none;
+  }
+  .online-driver-panel .rustic-map {
+    margin: 0 14px;
+  }
+  .online-fleet-map {
+    height: 280px;
+  }
+}
 .driver-app {
   min-height: 100dvh;
   background: #f7f7f3;

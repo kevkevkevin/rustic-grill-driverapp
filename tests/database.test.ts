@@ -372,7 +372,10 @@ test("PostgreSQL migration enforces dispatch, RLS privacy, atomic accounting and
         0,
       );
       await as(admin, "select public.set_driver_approval($1,'approved')", [d2]);
-      await as(d2, "select public.set_availability(true)");
+      await as(
+        d2,
+        "select public.start_online_tracking(24.49,39.59,15,clock_timestamp())",
+      );
       await as(d2, "select public.decline_order($1)", [second]);
       assert.equal(
         (await as(d2, "select * from public.orders where id=$1", [second])).rows

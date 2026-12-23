@@ -31,6 +31,12 @@ The driver UI now uses compact expandable offers and a six-step delivery journey
 
 Migration `20261222144421_driver_pickup_sequence.sql` was applied through the signed-in dashboard to the existing Rustic project. Verification confirmed both timestamps, authenticated-only RPC execution, no anonymous execution or direct order updates, no exposed SECURITY DEFINER functions, and preservation of all 17 existing orders. Advisor Center showed the existing disabled leaked-password-protection warning and informational private-table/index findings; no arrival/collection function findings were listed. The 38 automated checks passed, and a fictional local browser delivery was exercised through acceptance, manager confirmation, kitchen readiness, collection, departure, cash confirmation, completion, and one earnings credit. No fictional live orders were created.
 
+## Online driver location update
+
+Drivers now see a location explanation when they tap Go online. A valid GPS fix starts online availability and location sharing together. Admins and assigned branch managers view the latest positions on Drivers → Online driver locations, and the same feed is used for active delivery maps. Offline, suspended and disabled drivers disappear; old session callbacks cannot revive a stopped point or stop a replacement session. Last-seen labels begin after 30 seconds and points expire from reads after five minutes.
+
+Migration `20261223091057_online_driver_location.sql` was applied to the approved Rustic project. Read-only verification confirmed RLS, authenticated-only RPC execution, hidden session IDs, blocked direct writes, no public SECURITY DEFINER functions, zero fabricated live GPS rows, and all 17 existing orders preserved. Advisor Center listed the same existing Auth warning and private-table/index notices, with no online-location findings. All 42 local tests and the production build passed. Local browser checks confirmed the Go online prompt, phone layout, manager map, fictional driver marker and stale label without accessing device GPS or changing live deliveries. Physical phone GPS and background suspension still require device testing.
+
 ## Earlier Sites / Cloudflare copy
 
 The configuration below describes the earlier copy. Its push settings remain incomplete; use the Vercel URL above for notification testing. Vercel settings were not copied to this Site.

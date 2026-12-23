@@ -42,7 +42,7 @@ export function validTrackingFix(
   );
 }
 export function trackingFreshness(
-  location: DriverLocation | null | undefined,
+  location: Omit<DriverLocation, "order_id"> | null | undefined,
   now = Date.now(),
 ) {
   if (!location?.captured_at || !isMapPoint(location))
@@ -60,7 +60,10 @@ export function trackingFreshness(
     ? ("stale" as const)
     : ("live" as const);
 }
-export function locationAge(location: DriverLocation, now = Date.now()) {
+export function locationAge(
+  location: Omit<DriverLocation, "order_id">,
+  now = Date.now(),
+) {
   const seconds = Math.max(
     0,
     Math.floor(

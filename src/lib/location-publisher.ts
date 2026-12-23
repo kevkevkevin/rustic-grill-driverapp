@@ -45,15 +45,16 @@ export class LocationPublisher {
     this.state = state;
     if (!this.disposed) this.changed(state);
   }
-  async start() {
+  async start(initialFix?: TrackingFix) {
     if (this.session || ["starting", "stopping"].includes(this.state.status))
-      return;
+      return false;
     const version = ++this.version;
     this.update({ ...emptySharing, status: "starting" });
     try {
       const { result } = await this.send({
         action: "start",
         order_id: this.orderId,
+        ...(initialFix ? { fix: initialFix } : {}),
       });
       if (typeof result !== "string")
         throw new Error("Location sharing could not start.");
@@ -63,11 +64,24 @@ export class LocationPublisher {
           order_id: this.orderId,
           session_id: result,
         });
-        return;
+        return false;
       }
       this.session = result;
       this.lastAttempt = -Infinity;
-      this.update({ ...emptySharing, status: "waiting" });
+      this.update(
+        initialFix
+          ? {
+              status: "sharing",
+              error: "",
+              location: {
+                order_id: this.orderId,
+                driver_id: this.driverId,
+                ...initialFix,
+                received_at: new Date(this.now()).toISOString(),
+              },
+            }
+          : { ...emptySharing, status: "waiting" },
+      );
       const success: PositionCallback = (position) => {
         if (version !== this.version) return;
         const fix = {
@@ -130,6 +144,7 @@ export class LocationPublisher {
           options,
         );
       }, 15000);
+      return true;
     } catch (e) {
       if (version === this.version) {
         const message =
@@ -137,6 +152,7 @@ export class LocationPublisher {
         if (this.session) await this.stop(message);
         else this.update({ ...emptySharing, status: "error", error: message });
       }
+      return false;
     }
   }
   private flush(version: number) {
