@@ -45,6 +45,11 @@ import { money, riyadhDate } from "@/lib/types";
 import { BRANCH_LOCATIONS, branchCoordinates } from "@/lib/locations";
 import { DeliveryMap } from "./delivery-map";
 import {
+  PhoneNotifications,
+  PhoneNotificationListener,
+} from "./phone-notifications";
+import { stopPhoneNotifications } from "@/lib/phone-notifications";
+import {
   isMapPoint,
   type MapPoint,
   type AddressResult,
@@ -72,6 +77,7 @@ export function CustomerSite() {
     [selected, setSelected] = useState<string | null>(null),
     [side, setSide] = useState<string | undefined>(),
     [authId, setAuthId] = useState<string | null>(null),
+    [authReady, setAuthReady] = useState(false),
     [snapshot, setSnapshot] = useState<CustomerSnapshot>(emptySnapshot),
     [addressId, setAddressId] = useState(""),
     [guestAddress, setGuestAddress] = useState<Partial<CustomerAddress> | null>(
@@ -88,6 +94,7 @@ export function CustomerSite() {
   const frame = useRef<HTMLIFrameElement>(null),
     checkoutKey = useRef(""),
     pendingCheckout = useRef(false);
+  const pendingNotification = useRef(false);
   const catalogSignature = useRef("");
   const ar = language === "ar";
   const tr = (en: string, arabic: string) => text(ar, en, arabic);
@@ -134,6 +141,7 @@ export function CustomerSite() {
     const db = getBrowserClient();
     if (!db) {
       setAuthId("demo");
+      setAuthReady(true);
       return;
     }
     let disposed = false;
@@ -141,6 +149,7 @@ export function CustomerSite() {
       if (disposed) return;
       const user = data.session?.user;
       setAuthId(user?.id || null);
+      setAuthReady(true);
     });
     const { data: listener } = db.auth.onAuthStateChange((_event, session) => {
       if (!disposed) setAuthId(session?.user.id || null);
@@ -372,6 +381,7 @@ export function CustomerSite() {
     }
   };
   const signOut = async () => {
+    if (liveConfigured) await stopPhoneNotifications(true).catch(() => {});
     await getBrowserClient()?.auth.signOut({ scope: "local" });
     setAuthId(null);
     setSnapshot(emptySnapshot);
@@ -394,6 +404,16 @@ export function CustomerSite() {
       className={`store-app ${ar ? "store-ar" : ""}`}
       dir={ar ? "rtl" : "ltr"}
     >
+      {authReady && (
+        <PhoneNotificationListener
+          customer
+          onOpen={(id) => {
+            setActiveOrder(id);
+            pendingNotification.current = !authId;
+            setPanel(authId ? "orders" : "auth");
+          }}
+        />
+      )}
       {!city && (
         <a className="store-staff-entry store-staff-cover" href="/login">
           <LogIn size={16} />
@@ -548,6 +568,11 @@ export function CustomerSite() {
           onDemo={() => setAuthId("demo")}
           onSignedIn={async () => {
             const next = await refreshCustomer();
+            if (pendingNotification.current) {
+              pendingNotification.current = false;
+              setPanel("orders");
+              return;
+            }
             setPanel(
               next.profile
                 ? pendingCheckout.current
@@ -595,6 +620,9 @@ export function CustomerSite() {
                   {tr("Sign out", "تسجيل الخروج")}
                 </button>
               </div>
+              {snapshot.profile && (
+                <PhoneNotifications customer demo={!liveConfigured} ar={ar} />
+              )}
             </>
           ) : (
             <button className="store-primary" onClick={() => setPanel("auth")}>
@@ -657,6 +685,9 @@ export function CustomerSite() {
           title={tr("Your orders", "طلباتك")}
           onClose={() => setPanel(null)}
         >
+          {authId && snapshot.profile && (
+            <PhoneNotifications customer demo={!liveConfigured} ar={ar} />
+          )}
           {currentOrder ? (
             <>
               <button
@@ -958,10 +989,110 @@ function AddressDialog({
     [results, setResults] = useState<AddressResult[]>([]),
     [searching, setSearching] = useState(false),
     [localError, setLocalError] = useState("");
+  const [pinLookup, setPinLookup] = useState<{
+      point: MapPoint;
+      overwrite: boolean;
+    } | null>(null),
+    [resolvingPin, setResolvingPin] = useState(false),
+    [pinMessage, setPinMessage] = useState("");
+  const addressEdits = useRef(0),
+    districtEdits = useRef(0);
+  const manuallyEdited = useRef({
+    address: !!initial?.address,
+    district: !!initial?.district,
+  });
   const tr = (en: string, a: string) => text(ar, en, a);
   const pickup = branchCoordinates(
     BRANCH_LOCATIONS.find((b) => b.id === cityBranch[city]),
   )!;
+  useEffect(() => {
+    if (!pinLookup) return;
+    const controller = new AbortController();
+    const addressVersion = addressEdits.current,
+      districtVersion = districtEdits.current;
+    setResolvingPin(true);
+    setPinMessage("");
+    const timer = setTimeout(
+      () => {
+        void storeRequest<{ results: AddressResult[] }>(
+          "/api/store/maps",
+          { action: "reverse", point: pinLookup.point },
+          controller.signal,
+        )
+          .then(({ results }) => {
+            if (controller.signal.aborted) return;
+            const result = results[0];
+            if (!result) {
+              setPinMessage(
+                ar
+                  ? "لم نعثر على عنوان لهذه النقطة. أدخل التفاصيل أدناه."
+                  : "No street address found for this pin. Enter the details below.",
+              );
+              return;
+            }
+            const fillAddress =
+              addressVersion === addressEdits.current &&
+              (pinLookup.overwrite || !manuallyEdited.current.address);
+            const fillDistrict =
+              districtVersion === districtEdits.current &&
+              (pinLookup.overwrite || !manuallyEdited.current.district);
+            setDraft((current) => {
+              if (
+                current.latitude !== pinLookup.point.latitude ||
+                current.longitude !== pinLookup.point.longitude
+              )
+                return current;
+              return {
+                ...current,
+                ...(fillAddress ? { address: result.address } : {}),
+                ...(fillDistrict && result.district
+                  ? { district: result.district }
+                  : {}),
+              };
+            });
+            setPinMessage(
+              fillAddress
+                ? ar
+                  ? "تم تعبئة عنوان النقطة. راجع التفاصيل وأضف رقم المبنى."
+                  : "Address filled from your pin. Review it and add your building details."
+                : ar
+                  ? "تم تحديث النقطة. استخدم زر تعبئة العنوان لتحديث النص الذي أدخلته."
+                  : "Pin updated. Use Fill address from pin to replace your typed street address.",
+            );
+          })
+          .catch(() => {
+            if (!controller.signal.aborted)
+              setPinMessage(
+                ar
+                  ? "البحث عن العنوان غير متاح. أدخل التفاصيل أدناه."
+                  : "Address lookup is unavailable. Enter the address below; your pin is saved.",
+              );
+          })
+          .finally(() => {
+            if (!controller.signal.aborted) setResolvingPin(false);
+          });
+      },
+      pinLookup.overwrite ? 0 : 500,
+    );
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pinLookup, ar]);
+  const pickPoint = (point: MapPoint) => {
+    setDraft((current) => ({ ...current, ...point }));
+    setLocalError("");
+    setPinLookup({ point, overwrite: false });
+  };
+  const editSavedAddress = (address: CustomerAddress) => {
+    setPinLookup(null);
+    setResolvingPin(false);
+    setPinMessage("");
+    manuallyEdited.current = { address: true, district: true };
+    addressEdits.current++;
+    districtEdits.current++;
+    setDraft(address);
+  };
   const search = async () => {
     if (query.trim().length < 3) return;
     setSearching(true);
@@ -991,11 +1122,10 @@ function AddressDialog({
     setSearching(true);
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setDraft((d) => ({
-          ...d,
+        pickPoint({
           latitude: p.coords.latitude,
           longitude: p.coords.longitude,
-        }));
+        });
         setSearching(false);
       },
       () => {
@@ -1018,6 +1148,27 @@ function AddressDialog({
     >
       {addresses.length > 0 && (
         <div className="store-saved-addresses">
+          <button
+            className="store-text-button"
+            onClick={() => {
+              setPinLookup(null);
+              setResolvingPin(false);
+              setPinMessage("");
+              manuallyEdited.current = { address: false, district: false };
+              addressEdits.current++;
+              districtEdits.current++;
+              setDraft({
+                label: "Home",
+                city,
+                address: "",
+                district: "",
+                notes: "",
+              });
+            }}
+          >
+            <Plus size={17} />
+            {tr("Add another place", "إضافة مكان آخر")}
+          </button>
           {addresses.map((a) => (
             <div key={a.id}>
               <button onClick={() => onSelect(a.id)}>
@@ -1027,7 +1178,10 @@ function AddressDialog({
                   <small>{a.address}</small>
                 </span>
               </button>
-              <button className="store-text-button" onClick={() => setDraft(a)}>
+              <button
+                className="store-text-button"
+                onClick={() => editSavedAddress(a)}
+              >
                 {tr("Edit", "تعديل")}
               </button>
             </div>
@@ -1069,6 +1223,12 @@ function AddressDialog({
             <button
               key={i}
               onClick={() => {
+                setPinLookup(null);
+                setResolvingPin(false);
+                setPinMessage("");
+                manuallyEdited.current = { address: false, district: false };
+                addressEdits.current++;
+                districtEdits.current++;
                 setDraft((d) => ({
                   ...d,
                   address: result.address,
@@ -1092,12 +1252,46 @@ function AddressDialog({
         <LocateFixed size={16} />
         {tr("Use my current location", "استخدم موقعي الحالي")}
       </button>
+      <p className="store-muted">
+        {tr(
+          "Allow location to place your delivery pin. You can also choose a pin manually; we do not track your location continuously.",
+          "اسمح بالموقع لتحديد نقطة التوصيل، أو اختر النقطة يدوياً. لا نتتبع موقعك بشكل مستمر.",
+        )}
+      </p>
       <DeliveryMap
         pickup={pickup}
         destination={point}
-        onPick={(p) => setDraft((d) => ({ ...d, ...p }))}
+        onPick={pickPoint}
         label={tr("Choose delivery pin", "حدد موقع التوصيل")}
       />
+      <button
+        className="store-text-button"
+        disabled={!point || resolvingPin}
+        onClick={() => {
+          if (point)
+            setPinLookup({
+              point: { latitude: point.latitude!, longitude: point.longitude! },
+              overwrite: true,
+            });
+        }}
+      >
+        {resolvingPin ? (
+          <LoaderCircle size={16} className="spin" />
+        ) : (
+          <MapPin size={16} />
+        )}
+        {tr(
+          resolvingPin ? "Looking up your pin…" : "Fill address from pin",
+          resolvingPin
+            ? "جارٍ البحث عن عنوان النقطة…"
+            : "تعبئة العنوان من النقطة",
+        )}
+      </button>
+      {pinMessage && (
+        <p className="store-muted" role="status">
+          {pinMessage}
+        </p>
+      )}
       <p className="store-muted">
         {tr(
           "Tap the map or drag the pin to your entrance, then add the complete address below.",
@@ -1120,6 +1314,26 @@ function AddressDialog({
           void onSave({ ...draft, city });
         }}
       >
+        <fieldset className="store-place-types">
+          <legend>{tr("Save this place as", "احفظ هذا المكان باسم")}</legend>
+          {[
+            ["Home", "المنزل"],
+            ["Work", "العمل"],
+            ["Hangout", "مكان تجمع"],
+            ["Other", "آخر"],
+          ].map(([value, arabic]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={draft.label === value}
+              onClick={() =>
+                setDraft((current) => ({ ...current, label: value }))
+              }
+            >
+              {tr(value, arabic)}
+            </button>
+          ))}
+        </fieldset>
         <div className="store-two-columns">
           <label>
             {tr("Address label", "اسم العنوان")}
@@ -1136,9 +1350,11 @@ function AddressDialog({
             {tr("District", "الحي")}
             <input
               value={draft.district || ""}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, district: e.target.value }))
-              }
+              onChange={(e) => {
+                districtEdits.current++;
+                manuallyEdited.current.district = true;
+                setDraft((d) => ({ ...d, district: e.target.value }));
+              }}
               required
               maxLength={100}
             />
@@ -1151,9 +1367,11 @@ function AddressDialog({
             minLength={5}
             maxLength={500}
             value={draft.address || ""}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, address: e.target.value }))
-            }
+            onChange={(e) => {
+              addressEdits.current++;
+              manuallyEdited.current.address = true;
+              setDraft((d) => ({ ...d, address: e.target.value }));
+            }}
             autoComplete="street-address"
           />
         </label>

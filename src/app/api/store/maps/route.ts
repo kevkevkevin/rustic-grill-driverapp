@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     const body = await req.json();
-    if (!["search", "route"].includes(body?.action))
+    if (!["search", "reverse", "route"].includes(body?.action))
       throw new Error("Choose a map action.");
     const key = req.headers.get("x-forwarded-for")?.split(",")[0] || "local";
     const now = Date.now();
@@ -50,6 +50,15 @@ export async function POST(req: NextRequest) {
         limit: "5",
         format: "json",
         bias: `proximity:${branch.longitude},${branch.latitude}`,
+      });
+    } else if (body.action === "reverse") {
+      if (!isMapPoint(body.point))
+        throw new Error("Choose a valid delivery pin.");
+      path = "geocode/reverse";
+      Object.assign(params, {
+        lat: String(body.point.latitude),
+        lon: String(body.point.longitude),
+        format: "json",
       });
     } else {
       const { db, id } = await customerContext(req);
@@ -87,7 +96,10 @@ export async function POST(req: NextRequest) {
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
     const cacheKey = url.href;
     const old = cache.get(cacheKey);
-    if (old && old.until > now) return NextResponse.json(old.data);
+    if (old && old.until > now)
+      return NextResponse.json(old.data, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
     url.searchParams.set("apiKey", process.env.GEOAPIFY_API_KEY);
     const response = await fetch(url, {
       cache: "no-store",
@@ -97,7 +109,7 @@ export async function POST(req: NextRequest) {
       throw new Error("The map service is unavailable. Please try again.");
     const payload = await response.json();
     const data =
-      body.action === "search"
+      body.action === "search" || body.action === "reverse"
         ? { results: parseAddresses(payload) }
         : { route: parseRoadRoute(payload) };
     if (cache.size > 200) cache.delete(cache.keys().next().value!);

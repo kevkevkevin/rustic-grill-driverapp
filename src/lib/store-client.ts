@@ -1,6 +1,10 @@
 "use client";
 import { getBrowserClient } from "./supabase";
-export async function storeRequest<T>(path: string, input?: object) {
+export async function storeRequest<T>(
+  path: string,
+  input?: object,
+  signal?: AbortSignal,
+) {
   const db = getBrowserClient();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -15,7 +19,9 @@ export async function storeRequest<T>(path: string, input?: object) {
     headers,
     body: input ? JSON.stringify(input) : undefined,
     cache: "no-store",
-    signal: AbortSignal.timeout(20000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+      : AbortSignal.timeout(20000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Please try again.");

@@ -3,7 +3,19 @@ export type BrowserSubscription = {
   keys: { p256dh: string; auth: string };
 };
 export type PushKind =
-  "offer" | "ready" | "staff" | "account" | "test" | "driver_update";
+  | "offer"
+  | "ready"
+  | "staff"
+  | "account"
+  | "test"
+  | "driver_update"
+  | "customer_confirmed"
+  | "customer_ready"
+  | "customer_pickup"
+  | "customer_on_way"
+  | "customer_delivered"
+  | "customer_cancelled"
+  | "customer_test";
 export type PushJob = {
   id: string;
   lease: string;
@@ -58,11 +70,23 @@ export function pushPayload(kind: PushKind, orderId: string | null) {
     account: "Your driver account was updated. Open Rustic for details.",
     test: "Phone notifications are working for this device.",
     driver_update: "Your delivery was updated. Open Rustic for details.",
+    customer_confirmed:
+      "Your Rustic order is confirmed. The kitchen is preparing your food.",
+    customer_ready: "Your Rustic food is ready and waiting for pickup.",
+    customer_pickup: "Your driver has collected your Rustic order.",
+    customer_on_way:
+      "Your Rustic order is on the way. Open your order to follow the delivery.",
+    customer_delivered:
+      "Your Rustic order has been delivered. Enjoy your meal!",
+    customer_cancelled:
+      "Your Rustic order was cancelled. Open your order for details.",
+    customer_test: "Order notifications are working on this device.",
   };
   return {
     title: "Rustic Grill",
     body: messages[kind] ?? messages.staff,
     order_id: orderIdValid(orderId) ? orderId : null,
     tag: `rustic-${kind}-${orderIdValid(orderId) ? orderId : "account"}`,
+    ...(kind.startsWith("customer_") ? { audience: "customer" as const } : {}),
   };
 }

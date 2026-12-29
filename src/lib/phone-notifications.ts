@@ -1,5 +1,6 @@
 "use client";
 import { apiRequest } from "./client-api";
+import { storeRequest } from "./store-client";
 
 export async function phoneRegistration() {
   return navigator.serviceWorker.register("/sw.js", {
@@ -7,18 +8,24 @@ export async function phoneRegistration() {
     updateViaCache: "none",
   });
 }
-export async function stopPhoneNotifications() {
+export async function stopPhoneNotifications(customer = false, all = true) {
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration("/");
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
   let serverRemoved = false;
   try {
-    await apiRequest("/api/push", {
-      action: "unsubscribe",
-      endpoint: subscription.endpoint,
-    });
+    const request = customer ? storeRequest : apiRequest;
+    const result = await request<{ keepBrowserSubscription?: boolean }>(
+      customer ? "/api/store/push" : "/api/push",
+      {
+        action: "unsubscribe",
+        endpoint: subscription.endpoint,
+        all,
+      },
+    );
     serverRemoved = true;
+    if (result.keepBrowserSubscription) return;
   } catch {
     /* Revoking the browser subscription also prevents delivery. */
   }

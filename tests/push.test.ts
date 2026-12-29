@@ -75,7 +75,9 @@ test("service worker shows a visible alert, never caches pages, and focuses the 
         matchAll: async () => [
           {
             url: "https://rustic.example/staff",
-            postMessage: (data: any) => messages.push(data),
+            postMessage: (data: any) => {
+              messages.push(data);
+            },
             focus: async () => {
               focused++;
             },
@@ -124,4 +126,57 @@ test("service worker shows a visible alert, never caches pages, and focuses the 
   });
   await work;
   assert.equal(opened, "/staff");
+  handlers.notificationclick({
+    notification: {
+      data: {
+        order_id: "40000000-0000-4000-8000-000000000001",
+        audience: "customer",
+      },
+      close() {},
+    },
+    waitUntil: (p: Promise<unknown>) => {
+      work = p;
+    },
+  });
+  await work;
+  assert.equal(opened, "/?order=40000000-0000-4000-8000-000000000001");
+  assert.equal(
+    pushPayload("customer_ready", "40000000-0000-4000-8000-000000000001")
+      .audience,
+    "customer",
+  );
+  context.self.clients.matchAll = async () => [
+    {
+      url: "https://rustic.example/driver",
+      postMessage() {
+        assert.fail("customer alert must not target driver workspace");
+      },
+      focus: async () => {
+        assert.fail("customer alert must not focus driver workspace");
+      },
+    },
+    {
+      url: "https://rustic.example/",
+      postMessage(data: any) {
+        messages.push(data);
+      },
+      focus: async () => {
+        focused++;
+      },
+    },
+  ];
+  handlers.notificationclick({
+    notification: {
+      data: {
+        order_id: "40000000-0000-4000-8000-000000000001",
+        audience: "customer",
+      },
+      close() {},
+    },
+    waitUntil: (p: Promise<unknown>) => {
+      work = p;
+    },
+  });
+  await work;
+  assert.equal(messages.at(-1).audience, "customer");
 });

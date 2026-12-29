@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellOff, Check, LoaderCircle } from "lucide-react";
-import { apiRequest } from "@/lib/client-api";
+import { apiRequest as staffRequest } from "@/lib/client-api";
+import { storeRequest } from "@/lib/store-client";
 import {
   phoneRegistration,
   stopPhoneNotifications,
@@ -11,8 +12,10 @@ import { orderIdValid } from "@/lib/push";
 
 export function PhoneNotificationListener({
   onOpen,
+  customer = false,
 }: {
   onOpen: (orderId: string | null) => void;
+  customer?: boolean;
 }) {
   const open = useRef(onOpen);
   open.current = onOpen;
@@ -20,22 +23,48 @@ export function PhoneNotificationListener({
     const order = new URLSearchParams(window.location.search).get("order");
     if (orderIdValid(order)) {
       open.current(order);
-      window.history.replaceState(null, "", "/");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("order");
+      window.history.replaceState(
+        null,
+        "",
+        url.pathname + url.search + url.hash,
+      );
     }
     if (!("serviceWorker" in navigator)) return;
     const handle = (event: MessageEvent) => {
-      if (event.data?.type === "rustic-notification-click")
+      if (
+        event.data?.type === "rustic-notification-click" &&
+        (event.data.audience === "customer") === customer
+      )
         open.current(
           orderIdValid(event.data.order_id) ? event.data.order_id : null,
         );
     };
     navigator.serviceWorker.addEventListener("message", handle);
     return () => navigator.serviceWorker.removeEventListener("message", handle);
-  }, []);
+  }, [customer]);
   return null;
 }
 
-export function PhoneNotifications({ demo = false }: { demo?: boolean }) {
+export function PhoneNotifications({
+  demo = false,
+  customer = false,
+  ar = false,
+}: {
+  demo?: boolean;
+  customer?: boolean;
+  ar?: boolean;
+}) {
+  const apiRequest = useCallback(
+    function request<T>(path: string, input: object) {
+      return customer
+        ? storeRequest<T>("/api/store/push", input)
+        : staffRequest<T>(path, input);
+    },
+    [customer],
+  );
+  const tr = (en: string, arabic: string) => (ar ? arabic : en);
   const [capable, setCapable] = useState(false),
     [needsInstall, setNeedsInstall] = useState(false);
   const [config, setConfig] = useState<{
@@ -96,7 +125,7 @@ export function PhoneNotifications({ demo = false }: { demo?: boolean }) {
     return () => {
       disposed = true;
     };
-  }, [demo]);
+  }, [demo, apiRequest]);
   async function enable() {
     if (!config?.publicKey || !registration.current) return;
     // Request permission directly in the tap handler, before network awaits.
@@ -151,7 +180,7 @@ export function PhoneNotifications({ demo = false }: { demo?: boolean }) {
     setBusy(true);
     setMessage("");
     try {
-      await stopPhoneNotifications();
+      await stopPhoneNotifications(customer, false);
       setEnabled(false);
       setMessage("Phone alerts are off on this device.");
     } catch {
@@ -187,23 +216,35 @@ export function PhoneNotifications({ demo = false }: { demo?: boolean }) {
   return (
     <section
       className={`phone-notifications ${enabled ? "enabled" : ""}`}
-      aria-label="Phone notifications"
+      aria-label={tr("Phone notifications", "إشعارات الهاتف")}
     >
       <div className="phone-notification-title">
         <Bell size={21} />
         <span>
-          <h2>Phone notifications</h2>
+          <h2>
+            {tr(
+              customer ? "Order notifications" : "Phone notifications",
+              customer ? "إشعارات الطلب" : "إشعارات الهاتف",
+            )}
+          </h2>
           <small>
             {enabled
-              ? "Enabled on this device"
-              : "Delivery alerts on this phone"}
+              ? tr("Enabled on this device", "مفعّلة على هذا الجهاز")
+              : tr(
+                  "Delivery alerts on this phone",
+                  "تنبيهات التوصيل على هذا الهاتف",
+                )}
           </small>
         </span>
         {enabled && <Check size={18} />}
       </div>
       <p>
-        Get alerts for new delivery offers, pickup readiness, and delivery
-        updates. No SMS messages are sent.
+        {customer
+          ? tr(
+              "Choose Allow notifications to hear when your order is confirmed, ready, picked up and delivered. You can keep checking My orders without allowing notifications.",
+              "اسمح بالإشعارات لتصلك تحديثات تأكيد الطلب وتجهيزه واستلامه وتوصيله. يمكنك متابعة طلباتي دون تفعيل الإشعارات.",
+            )
+          : "Get alerts for new delivery offers, pickup readiness, and delivery updates. No SMS messages are sent."}
       </p>
       {demo ? (
         <p className="notification-help">
@@ -241,14 +282,14 @@ export function PhoneNotifications({ demo = false }: { demo?: boolean }) {
                 disabled={busy}
                 onClick={() => void test()}
               >
-                <Bell size={16} /> Send test
+                <Bell size={16} /> {tr("Send test", "إرسال تجربة")}
               </button>
               <button
                 className="btn"
                 disabled={busy}
                 onClick={() => void disable()}
               >
-                <BellOff size={16} /> Turn off
+                <BellOff size={16} /> {tr("Turn off", "إيقاف")}
               </button>
             </>
           ) : (
@@ -262,7 +303,12 @@ export function PhoneNotifications({ demo = false }: { demo?: boolean }) {
               ) : (
                 <Bell size={16} />
               )}{" "}
-              Enable phone notifications
+              {tr(
+                customer
+                  ? "Allow order notifications"
+                  : "Enable phone notifications",
+                customer ? "السماح بإشعارات الطلب" : "تفعيل إشعارات الهاتف",
+              )}
             </button>
           )}
         </div>

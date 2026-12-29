@@ -62,16 +62,28 @@ export async function POST(req: NextRequest) {
         .select("id")
         .eq("endpoint", body.endpoint)
         .eq("user_id", user.id)
+        .eq("staff_enabled", true)
         .maybeSingle();
       if (result.error) throw new Error(result.error.message);
       return reply({ enabled: !!result.data });
     }
     const result = await db.rpc(
-      body.action === "test" ? "queue_test_push" : "remove_push_subscription",
+      body.action === "test"
+        ? "queue_test_push"
+        : body.all
+          ? "remove_all_device_push"
+          : "remove_push_subscription",
       { device_endpoint: body.endpoint },
     );
     if (result.error) throw new Error(result.error.message);
     if (body.action === "test") after(() => dispatchPushJobs(db, true));
+    if (body.action === "unsubscribe") {
+      const remaining = await db.rpc("push_device_in_use", {
+        device_endpoint: body.endpoint,
+      });
+      if (remaining.error) throw new Error(remaining.error.message);
+      return reply({ ok: true, keepBrowserSubscription: !!remaining.data });
+    }
     return reply({ ok: true });
   } catch (error) {
     const message =

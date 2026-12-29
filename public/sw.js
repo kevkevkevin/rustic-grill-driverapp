@@ -25,17 +25,27 @@ self.addEventListener("push", (event) => {
       badge: "/app-icon-192.png",
       tag:
         typeof data.tag === "string" ? data.tag.slice(0, 100) : "rustic-update",
-      data: { order_id: order },
+      data: {
+        order_id: order,
+        audience: data.audience === "customer" ? "customer" : "staff",
+      },
     }),
   );
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const order = event.notification.data?.order_id;
+  const customer = event.notification.data?.audience === "customer";
   const valid =
     typeof order === "string" &&
     /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(order);
-  const path = valid ? `/staff?order=${encodeURIComponent(order)}` : "/staff";
+  const path = customer
+    ? valid
+      ? `/?order=${encodeURIComponent(order)}`
+      : "/"
+    : valid
+      ? `/staff?order=${encodeURIComponent(order)}`
+      : "/staff";
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({
@@ -45,14 +55,17 @@ self.addEventListener("notificationclick", (event) => {
       const client = windows.find(
         (window) =>
           new URL(window.url).origin === self.location.origin &&
-          ["/staff", "/admin", "/manager", "/driver"].some((path) =>
-            new URL(window.url).pathname.startsWith(path),
-          ),
+          (customer
+            ? new URL(window.url).pathname === "/"
+            : ["/staff", "/admin", "/manager", "/driver"].some((path) =>
+                new URL(window.url).pathname.startsWith(path),
+              )),
       );
       if (client) {
         client.postMessage({
           type: "rustic-notification-click",
           order_id: valid ? order : null,
+          audience: customer ? "customer" : "staff",
         });
         await client.focus();
       } else await self.clients.openWindow(path);

@@ -85,6 +85,56 @@
   border-radius: 8px;
   background: #f4efe6;
 }
+.store-place-types {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+}
+.store-place-types legend {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.store-place-types button {
+  padding: 10px 15px;
+  min-height: 44px;
+  border: 1px solid #d9c9b8;
+  border-radius: 10px;
+  background: #f4efe6;
+  color: #4d0101;
+}
+.store-place-types button[aria-pressed="true"] {
+  border-color: #a31c20;
+  background: #a31c20;
+  color: #fff;
+}
+.store-dialog .phone-notifications {
+  margin: 20px 0;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #d9c9b8;
+  background: #f4efe6;
+}
+.store-dialog .phone-notifications h2 {
+  font-size: 18px;
+  color: #4d0101;
+}
+.store-dialog .phone-notifications p,
+.store-dialog .phone-notifications small {
+  color: #6c4f43;
+}
+.store-dialog .phone-notifications .notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+.store-dialog .phone-notifications button {
+  min-height: 44px;
+  border-radius: 10px;
+}
 .store-city {
   text-align: start;
 }

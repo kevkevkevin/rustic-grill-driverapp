@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
     if (!db) return reply(demoCommerce.snapshot(id));
     const result = await db.rpc("customer_snapshot");
     if (result.error) throw new Error(result.error.message);
+    if (result.data?.profile) after(() => dispatchPushJobs(db));
     return reply(result.data);
   } catch (error) {
     return fail(error);
