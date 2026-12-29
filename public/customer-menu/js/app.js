@@ -43,7 +43,7 @@
   };
   const IDLE = 90000; // back to the offers after 90 seconds without a touch
   const SLIDE = 8000; // each offer stays for 8 seconds
-  let L = "en",
+  let L = new URLSearchParams(location.search).get("lang") === "ar" ? "ar" : "en",
     B = null,
     S = null,
     Ks = {},

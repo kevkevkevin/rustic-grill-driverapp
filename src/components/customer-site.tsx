@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
   type FormEvent,
+  type RefObject,
 } from "react";
 import {
   ShoppingBag,
@@ -44,6 +45,7 @@ import { quoteCart } from "@/lib/store-validation";
 import { money, riyadhDate } from "@/lib/types";
 import { BRANCH_LOCATIONS, branchCoordinates } from "@/lib/locations";
 import { DeliveryMap } from "./delivery-map";
+import { CustomerCityPicker } from "./customer-city-picker";
 import {
   PhoneNotifications,
   PhoneNotificationListener,
@@ -403,6 +405,7 @@ export function CustomerSite() {
     <div
       className={`store-app ${ar ? "store-ar" : ""}`}
       dir={ar ? "rtl" : "ltr"}
+      lang={language}
     >
       {authReady && (
         <PhoneNotificationListener
@@ -413,12 +416,6 @@ export function CustomerSite() {
             setPanel(authId ? "orders" : "auth");
           }}
         />
-      )}
-      {!city && (
-        <a className="store-staff-entry store-staff-cover" href="/login">
-          <LogIn size={16} />
-          {tr("Staff login", "دخول الموظفين")}
-        </a>
       )}
       {city && (
         <header className="store-toolbar">
@@ -447,14 +444,21 @@ export function CustomerSite() {
               <UserRound size={19} />
               <span>{tr("Account", "حسابي")}</span>
             </button>
-            <button className="store-cart-icon" onClick={openCart}>
+            <button
+              className="store-cart-icon"
+              onClick={openCart}
+              aria-label={tr(
+                `Cart${count ? `, ${count} items` : ""}`,
+                `السلة${count ? `، ${count} عناصر` : ""}`,
+              )}
+            >
               <ShoppingBag size={19} />
               <span>{tr("Cart", "السلة")}</span>
               {count > 0 && <b>{count}</b>}
             </button>
             <a className="store-staff-entry" href="/login">
               <LogIn size={16} />
-              {tr("Staff login", "دخول الموظفين")}
+              <span>{tr("Staff login", "دخول الموظفين")}</span>
             </a>
           </div>
         </header>
@@ -467,13 +471,74 @@ export function CustomerSite() {
           )}
         </div>
       )}
-      <iframe
-        ref={frame}
-        key={`${city || "choose"}:${frameVersion}`}
-        src={`/customer-menu/index.html${city ? "#" + city : "?choose=1"}`}
-        title="Rustic Grill menu"
-        className="store-menu-frame"
-      />
+      {city ? (
+        <CustomerMenuFrame
+          key={`${city}:${frameVersion}`}
+          frame={frame}
+          city={city}
+          language={language}
+        />
+      ) : (
+        <main className="store-welcome">
+          <nav
+            className="store-welcome-nav"
+            aria-label={tr("Welcome", "مرحباً")}
+          >
+            <button
+              type="button"
+              className="store-language"
+              lang={ar ? "en" : "ar"}
+              onClick={() => {
+                const next = ar ? "en" : "ar";
+                setLanguage(next);
+                localStorage.setItem("rustic-customer-language", next);
+              }}
+            >
+              {ar ? "English" : "العربية"}
+            </button>
+            <a className="store-staff-entry" href="/login">
+              <LogIn size={16} aria-hidden="true" />
+              {tr("Staff login", "دخول الموظفين")}
+            </a>
+          </nav>
+          <div className="store-welcome-content">
+            <div className="store-welcome-brand">
+              <img
+                src="/logo.png"
+                width={501}
+                height={270}
+                alt="Rustic Grill"
+              />
+              <span lang="ar" dir="rtl">
+                يعبي قلبك
+              </span>
+            </div>
+            <div className="store-welcome-heading">
+              <p className="store-welcome-step">
+                {tr("LET’S GET YOUR ORDER STARTED", "لنبدأ طلبك")}
+              </p>
+              <h1>{tr("Choose your city", "اختر مدينتك")}</h1>
+              <p>
+                {tr(
+                  "Your local menu is one tap away. Where would you like us to deliver?",
+                  "قائمة فرعك على بُعد ضغطة. إلى أين نوصّل طلبك؟",
+                )}
+              </p>
+            </div>
+            <CustomerCityPicker
+              catalog={catalog}
+              ar={ar}
+              onSelect={switchCity}
+            />
+            <p className="store-welcome-note">
+              {tr(
+                "Next, add your delivery address. You can change it anytime.",
+                "بعدها، أضف عنوان التوصيل. يمكنك تغييره في أي وقت.",
+              )}
+            </p>
+          </div>
+        </main>
+      )}
       {city && picked && (
         <footer className="store-add-bar">
           <span>
@@ -546,17 +611,12 @@ export function CustomerSite() {
           title={tr("Choose your city", "اختر مدينتك")}
           onClose={() => setPanel(null)}
         >
-          <div className="store-city-choices">
-            {(["madinah", "makkah"] as City[]).map((next) => (
-              <button key={next} onClick={() => switchCity(next)}>
-                <MapPin size={22} />
-                <b>{cityName(next)}</b>
-                <span lang="ar">
-                  {next === "madinah" ? "المدينة المنورة" : "مكة المكرمة"}
-                </span>
-              </button>
-            ))}
-          </div>
+          <CustomerCityPicker
+            catalog={catalog}
+            ar={ar}
+            selected={city}
+            onSelect={switchCity}
+          />
         </StoreDialog>
       )}
       {panel === "auth" && (
@@ -735,6 +795,28 @@ export function CustomerSite() {
         </StoreDialog>
       )}
     </div>
+  );
+}
+
+function CustomerMenuFrame({
+  frame,
+  city,
+  language,
+}: {
+  frame: RefObject<HTMLIFrameElement | null>;
+  city: City;
+  language: "en" | "ar";
+}) {
+  // The menu owns subsequent language changes; keep its document mounted when
+  // those changes are reported to the customer toolbar and dialogs.
+  const [initialLanguage] = useState(language);
+  return (
+    <iframe
+      ref={frame}
+      src={`/customer-menu/index.html?lang=${initialLanguage}#${city}`}
+      title="Rustic Grill menu"
+      className="store-menu-frame"
+    />
   );
 }
 
