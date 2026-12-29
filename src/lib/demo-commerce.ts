@@ -31,6 +31,7 @@ class DemoCommerce {
           kitchen_status: o.kitchen_status,
           created_at: o.created_at,
           confirmed_at: o.customer_confirmed_at || null,
+          restaurant_message: o.details?.restaurant_message || null,
           arrival_confirmed_at: o.arrival_confirmed_at || null,
           picked_up_at: o.picked_up_at || null,
           completed_at: o.completed_at,

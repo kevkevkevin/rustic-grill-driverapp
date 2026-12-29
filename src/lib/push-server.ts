@@ -46,7 +46,9 @@ export async function dispatchPushJobs(db: SupabaseClient, force = false) {
             try {
               const result = await webpush.sendNotification(
                 job.subscription,
-                JSON.stringify(pushPayload(job.kind, job.order_id)),
+                JSON.stringify(
+                  pushPayload(job.kind, job.order_id, job.message),
+                ),
                 {
                   vapidDetails: {
                     subject: process.env.PUSH_VAPID_SUBJECT!,
@@ -64,7 +66,9 @@ export async function dispatchPushJobs(db: SupabaseClient, force = false) {
                   ),
                   timeout: 5000,
                   urgency:
-                    job.kind === "offer" || job.kind === "ready"
+                    job.kind === "offer" ||
+                    job.kind === "ready" ||
+                    job.kind === "new_customer_order"
                       ? "high"
                       : "normal",
                 },

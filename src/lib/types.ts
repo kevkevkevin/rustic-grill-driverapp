@@ -29,6 +29,7 @@ export type Driver = {
   branch_ids: string[];
 };
 export type PrivateDetails = {
+  restaurant_message?: string | null;
   customer_name: string;
   phone: string;
   address: string;
@@ -101,6 +102,12 @@ export type NewOrder = {
   external_reference: string;
 };
 export type Command =
+  | {
+      action: "review_customer";
+      order_id: string;
+      accept: boolean;
+      message?: string;
+    }
   | { action: "create"; order: NewOrder }
   | { action: "accept" | "decline" | "broadcast" | "kitchen"; order_id: string }
   | { action: "confirm_arrival" | "pickup"; order_id: string }

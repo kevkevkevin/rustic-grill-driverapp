@@ -88,6 +88,7 @@ export type OrderItem = {
   image: string;
 };
 export type CustomerOrder = {
+  restaurant_message?: string | null;
   id: string;
   reference: string;
   city: City;

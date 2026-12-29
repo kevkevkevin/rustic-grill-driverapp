@@ -61,6 +61,13 @@ export async function liveCommand(db: SupabaseClient, cmd: Command) {
     case "accept":
       result = await db.rpc("accept_order", { target_order: cmd.order_id });
       break;
+    case "review_customer":
+      result = await db.rpc("review_customer_order", {
+        target_order: cmd.order_id,
+        accept_order: cmd.accept,
+        customer_message: cmd.message || "",
+      });
+      break;
     case "status":
       result = await db.rpc("transition_order", {
         target_order: cmd.order_id,

@@ -20,6 +20,16 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
       driver = "30000000-0000-4000-8000-000000000001",
       customer = "40000000-0000-4000-8000-000000000001",
       other = "40000000-0000-4000-8000-000000000002";
+    const otherManager = "20000000-0000-4000-8000-000000000003";
+    await db.query("insert into auth.users values($1)", [otherManager]);
+    await db.query(
+      "insert into public.profiles(id,name,role)values($1,'Other branch','manager')",
+      [otherManager],
+    );
+    await db.query(
+      "insert into public.manager_branches values($1,'10000000-0000-4000-8000-000000000002')",
+      [otherManager],
+    );
     for (const id of [admin, manager, driver, customer, other])
       await db.query("insert into auth.users values($1)", [id]);
     await db.query(
@@ -58,6 +68,12 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
     const ownSub = subscription("customer-one"),
       otherSub = subscription("customer-two"),
       shared = subscription("staff-and-customer");
+    await rpc(manager, "save_push_subscription", shared);
+    await rpc(
+      otherManager,
+      "save_push_subscription",
+      subscription("other-branch-manager"),
+    );
     await assert.rejects(
       rpc(customer, "save_customer_push_subscription", ownSub),
       /profile first/,
@@ -167,6 +183,25 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
       expected_delivery_fee: 1500,
       lines: [{ item_id: "rustic-burger", quantity: 1, extras: [] }],
     });
+    const branchJobs = await take();
+    assert.deepEqual(
+      branchJobs.map((j) => [j.kind, j.subscription.endpoint]),
+      [["new_customer_order", shared.endpoint]],
+      "only the ordered branch is alerted, before any driver broadcast",
+    );
+    await assert.rejects(
+      as(manager, "select public.publish_order($1)", [order]),
+      /Accept this online order/,
+    );
+    await assert.rejects(
+      as(manager, "select public.mark_kitchen_ready($1)", [order]),
+      /Accept this online order/,
+    );
+    for (const who of [customer, driver, otherManager])
+      await assert.rejects(
+        as(who, "select public.review_customer_order($1,true)", [order]),
+        /assigned branch manager/,
+      );
     const expectAlert = async (kind: string) => {
       const jobs = (await take()).filter((j) => j.kind.startsWith("customer_"));
       assert.deepEqual(
@@ -174,8 +209,36 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
         [[kind, order, ownSub.endpoint]],
       );
     };
-    await as(manager, "select public.publish_order($1)", [order]);
+    await as(manager, "select public.review_customer_order($1,true)", [order]);
     await expectAlert("customer_confirmed");
+    await as(manager, "select public.review_customer_order($1,true)", [order]);
+    assert.equal(
+      (await take()).filter((j) => j.kind === "customer_confirmed").length,
+      0,
+      "acceptance retries do not duplicate customer alerts",
+    );
+    const acceptedAt = (
+      await db.query<{ at: string }>(
+        "select customer_confirmed_at::text at from public.orders where id=$1",
+        [order],
+      )
+    ).rows[0].at;
+    await as(manager, "select public.publish_order($1)", [order]);
+    assert.equal(
+      (
+        await db.query<{ at: string }>(
+          "select customer_confirmed_at::text at from public.orders where id=$1",
+          [order],
+        )
+      ).rows[0].at,
+      acceptedAt,
+      "publication preserves the restaurant acceptance time",
+    );
+    assert.equal(
+      (await take()).filter((j) => j.kind === "customer_confirmed").length,
+      0,
+      "publishing does not send a duplicate acceptance alert",
+    );
     await as(
       driver,
       "select public.start_online_tracking(24.49,39.59,15,clock_timestamp())",
@@ -199,6 +262,87 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
       (await take()).filter((j) => j.kind.startsWith("customer_")).length,
       0,
       "no duplicate state alerts",
+    );
+    const rejectedOrder = await rpc<string>(customer, "place_customer_order", {
+      city: "madinah",
+      address_id: address,
+      payment: "cash",
+      checkout_key: "50000000-0000-4000-8000-000000000002",
+      expected_total: 3500,
+      expected_delivery_fee: 1500,
+      lines: [{ item_id: "rustic-burger", quantity: 1, extras: [] }],
+    });
+    const restaurantMessage =
+      "Sorry, the grill is closing. Please order again tomorrow.";
+    await assert.rejects(
+      as(manager, "select public.review_customer_order($1,false,'')", [
+        rejectedOrder,
+      ]),
+      /rejection message/,
+    );
+    await assert.rejects(
+      as(manager, "select public.review_customer_order($1,false,$2)", [
+        rejectedOrder,
+        "x".repeat(501),
+      ]),
+      /rejection message/,
+    );
+    await assert.rejects(
+      as(otherManager, "select public.review_customer_order($1,false,$2)", [
+        rejectedOrder,
+        restaurantMessage,
+      ]),
+      /assigned branch manager/,
+    );
+    await as(manager, "select public.review_customer_order($1,false,$2)", [
+      rejectedOrder,
+      restaurantMessage,
+    ]);
+    await as(manager, "select public.review_customer_order($1,false,$2)", [
+      rejectedOrder,
+      restaurantMessage,
+    ]);
+    await assert.rejects(
+      as(manager, "select public.publish_order($1)", [rejectedOrder]),
+      /cannot be published/,
+    );
+    const rejectionJobs = await take();
+    assert.equal(
+      rejectionJobs.some(
+        (j) => j.kind === "offer" || j.kind === "new_customer_order",
+      ),
+      false,
+      "rejected orders never reach drivers, and stale branch alerts are suppressed",
+    );
+    assert.deepEqual(
+      rejectionJobs
+        .filter((j) => j.kind === "customer_rejected")
+        .map((j) => [j.order_id, j.message, j.subscription.endpoint]),
+      [[rejectedOrder, restaurantMessage, ownSub.endpoint]],
+    );
+    const receipt = (
+      await as<{ r: { orders: { id: string; restaurant_message: string }[] } }>(
+        customer,
+        "select public.customer_snapshot() r",
+      )
+    ).rows[0].r.orders.find((o) => o.id === rejectedOrder);
+    assert.equal(receipt?.restaurant_message, restaurantMessage);
+    assert.equal(
+      (
+        await as(driver, "select id from public.orders where id=$1", [
+          rejectedOrder,
+        ])
+      ).rows.length,
+      0,
+    );
+    assert.equal(
+      (
+        await as<{ r: { orders: unknown[] } }>(
+          other,
+          "select public.customer_snapshot() r",
+        )
+      ).rows[0].r.orders.length,
+      0,
     );
     await rpc(manager, "save_push_subscription", shared);
     await rpc(manager, "save_customer_push_subscription", shared);

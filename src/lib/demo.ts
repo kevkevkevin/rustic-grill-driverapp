@@ -338,6 +338,12 @@ export class DemoStore {
     if (cmd.action === "kitchen") {
       if (!manager || terminal(order.status))
         throw new Error("You cannot update this kitchen order.");
+      if (
+        order.customer_order &&
+        order.status === "draft" &&
+        !order.customer_confirmed_at
+      )
+        throw new Error("Accept this online order before preparing the food.");
       order.kitchen_status = "ready";
       this.log(order, user, "Marked the kitchen ready");
       return;
@@ -345,12 +351,46 @@ export class DemoStore {
     if (cmd.action === "broadcast") {
       if (!manager || !["draft", "awaiting_driver"].includes(order.status))
         throw new Error("This order cannot be published.");
-      if (order.customer_order && order.status === "draft")
-        order.customer_confirmed_at = new Date().toISOString();
+      if (order.customer_order && !order.customer_confirmed_at)
+        throw new Error(
+          "Accept this online order before publishing it to drivers.",
+        );
       order.status = "awaiting_driver";
       for (const key of this.declined)
         if (key.endsWith(`:${order.id}`)) this.declined.delete(key);
       this.log(order, user, "Published the offer to available drivers");
+      return;
+    }
+    if (cmd.action === "review_customer") {
+      if (!manager || !order.customer_order || typeof cmd.accept !== "boolean")
+        throw new Error(
+          "Only the assigned branch manager or admin can review this online order.",
+        );
+      const message = (cmd.message || "").trim();
+      if (
+        !cmd.accept &&
+        order.status === "cancelled" &&
+        message &&
+        order.details?.restaurant_message === message
+      )
+        return;
+      if (order.status !== "draft")
+        throw new Error(
+          "This online order has already been reviewed or published.",
+        );
+      if (cmd.accept) {
+        if (order.customer_confirmed_at) return;
+        order.customer_confirmed_at = new Date().toISOString();
+        this.log(order, user, "Accepted online order");
+      } else {
+        if (!message || message.length > 500)
+          throw new Error(
+            "Write a rejection message for the customer (up to 500 characters).",
+          );
+        order.details!.restaurant_message = message;
+        order.status = "cancelled";
+        this.log(order, user, "Rejected online order", message);
+      }
       return;
     }
     if (cmd.action === "confirm_arrival") {
@@ -447,6 +487,12 @@ export class DemoStore {
       if (terminal(cmd.status) || cmd.status === "awaiting_driver") {
         if (assigned) assigned.busy = false;
       }
+      if (
+        order.customer_order &&
+        order.status === "draft" &&
+        cmd.status === "cancelled"
+      )
+        order.details!.restaurant_message = cmd.reason!.trim();
       if (cmd.status === "awaiting_driver") {
         order.driver_id = null;
         order.accepted_earnings = null;

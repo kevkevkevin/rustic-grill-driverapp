@@ -9,6 +9,8 @@ export type PushKind =
   | "account"
   | "test"
   | "driver_update"
+  | "new_customer_order"
+  | "customer_rejected"
   | "customer_confirmed"
   | "customer_ready"
   | "customer_pickup"
@@ -24,6 +26,7 @@ export type PushJob = {
   expires_at: string;
   attempts: number;
   subscription: BrowserSubscription;
+  message?: string | null;
 };
 export const orderIdValid = (value: unknown): value is string =>
   typeof value === "string" &&
@@ -62,11 +65,19 @@ export function validPushSubscription(
     /^[A-Za-z0-9_-]{22}(==)?$/.test(s.keys.auth)
   );
 }
-export function pushPayload(kind: PushKind, orderId: string | null) {
+export function pushPayload(
+  kind: PushKind,
+  orderId: string | null,
+  message?: string | null,
+) {
   const messages: Record<PushKind, string> = {
     offer: "A new delivery is available. Open Rustic to review it.",
     ready: "Your order is ready for pickup. Open Rustic for details.",
     staff: "A delivery status changed. Open Rustic to see the update.",
+    new_customer_order:
+      "New online order for your branch. Open Rustic to accept or reject it.",
+    customer_rejected:
+      "The restaurant could not accept your order. Open your order for its message.",
     account: "Your driver account was updated. Open Rustic for details.",
     test: "Phone notifications are working for this device.",
     driver_update: "Your delivery was updated. Open Rustic for details.",
@@ -84,7 +95,13 @@ export function pushPayload(kind: PushKind, orderId: string | null) {
   };
   return {
     title: "Rustic Grill",
-    body: messages[kind] ?? messages.staff,
+    body:
+      kind === "customer_rejected" && message
+        ? `The restaurant could not accept your order: ${message
+            .replace(/[\u0000-\u001f\u007f]/g, " ")
+            .trim()
+            .slice(0, 155)}`
+        : (messages[kind] ?? messages.staff),
     order_id: orderIdValid(orderId) ? orderId : null,
     tag: `rustic-${kind}-${orderIdValid(orderId) ? orderId : "account"}`,
     ...(kind.startsWith("customer_") ? { audience: "customer" as const } : {}),

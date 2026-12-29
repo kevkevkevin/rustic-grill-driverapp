@@ -175,6 +175,7 @@ test("customer checkout computes prices, respects branch availability, is idempo
       (await as(manager, "select * from public.order_items")).rows.length,
       1,
     );
+    await as(manager, "select public.review_customer_order($1,true)", [id]);
     await as(manager, "select public.publish_order($1)", [id]);
     assert.ok(
       (

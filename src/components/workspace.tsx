@@ -60,6 +60,7 @@ import { StaffDeliveryMap } from "./staff-delivery-map";
 import { OnlineDriverMap } from "./online-driver-map";
 import { AdminMenu } from "./admin-menu";
 import { OrderItemsList } from "./order-items";
+import { BranchOrderAlerts } from "./branch-order-alerts";
 import {
   PhoneNotifications,
   PhoneNotificationListener,
@@ -468,7 +469,14 @@ export function Workspace() {
           o.status === "arrived" &&
           !o.arrival_confirmed_at) ||
         (tab === "delivered" && o.status === "delivered") ||
-        (tab === "online" && o.status === "draft" && !!o.customer_order) ||
+        (tab === "online" &&
+          o.status === "draft" &&
+          !!o.customer_order &&
+          !o.customer_confirmed_at) ||
+        (tab === "accepted" &&
+          o.status === "draft" &&
+          !!o.customer_order &&
+          !!o.customer_confirmed_at) ||
         (tab === "draft" && o.status === "draft"),
     )
     .filter((o) => paymentFilter === "all" || o.payment === paymentFilter)
@@ -741,6 +749,17 @@ export function Workspace() {
           </div>
         </header>
         <main>
+          <BranchOrderAlerts
+            key={data.user.id}
+            userId={data.user.id}
+            orders={data.orders}
+            onReview={() => {
+              setPage("orders");
+              setTab("online");
+              setBranch("all");
+              setSearch("");
+            }}
+          />
           {error && (
             <div className="connection-banner">
               <Radio size={16} />
@@ -1022,7 +1041,20 @@ export function Workspace() {
                         id: "online",
                         label: "New online",
                         count: orders.filter(
-                          (o) => o.status === "draft" && o.customer_order,
+                          (o) =>
+                            o.status === "draft" &&
+                            o.customer_order &&
+                            !o.customer_confirmed_at,
+                        ).length,
+                      },
+                      {
+                        id: "accepted",
+                        label: "Accepted",
+                        count: orders.filter(
+                          (o) =>
+                            o.status === "draft" &&
+                            o.customer_order &&
+                            o.customer_confirmed_at,
                         ).length,
                       },
                       {
@@ -1941,7 +1973,9 @@ function Status({ order }: { order: Order }) {
     <span className={`status-badge ${order.status}`}>
       <i />
       {order.customer_order && order.status === "draft"
-        ? "New online order"
+        ? order.customer_confirmed_at
+          ? "Accepted · publish to drivers"
+          : "New online order"
         : (deliveryStatusLabel(order) ?? statusLabel[order.status])}
     </span>
   );
@@ -2294,6 +2328,8 @@ function OrderDetail({
 }) {
   const [reason, setReason] = useState(""),
     [cash, setCash] = useState(false);
+  const [rejecting, setRejecting] = useState(false),
+    [rejectionMessage, setRejectionMessage] = useState("");
   const manager = data.user.role !== "driver",
     mine = o.driver_id === data.user.id,
     driver = data.drivers.find((d) => d.id === o.driver_id),
@@ -2318,6 +2354,107 @@ function OrderDetail({
       onClose={onClose}
     >
       <div className="order-detail">
+        {manager && o.customer_order && o.status === "draft" && (
+          <section className="online-review">
+            <h3>
+              {o.customer_confirmed_at
+                ? "Order accepted · ready to publish"
+                : "New online order · restaurant review"}
+            </h3>
+            <p>
+              {o.customer_confirmed_at
+                ? "The customer has been notified. Publish this order when you are ready to find a driver."
+                : "This order was created automatically from the customer website. Review the food, address and total, then accept or reject it."}
+            </p>
+            <div className="online-review-actions">
+              {!o.customer_confirmed_at ? (
+                <button
+                  className="btn primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      {
+                        action: "review_customer",
+                        order_id: o.id,
+                        accept: true,
+                      },
+                      "Order accepted. Publish it to alert drivers.",
+                    )
+                  }
+                >
+                  <Check size={16} />
+                  Accept order
+                </button>
+              ) : (
+                <button
+                  className="btn primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      { action: "broadcast", order_id: o.id },
+                      "Order published. Eligible drivers have been alerted.",
+                    )
+                  }
+                >
+                  <Radio size={16} />
+                  Publish to drivers
+                </button>
+              )}
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => setRejecting(!rejecting)}
+              >
+                {rejecting ? "Keep order" : "Reject order"}
+              </button>
+            </div>
+            {rejecting && (
+              <div>
+                <label>
+                  Message to the customer
+                  <textarea
+                    value={rejectionMessage}
+                    onChange={(e) => setRejectionMessage(e.target.value)}
+                    maxLength={500}
+                    placeholder="e.g. Sorry, this item is sold out. Please choose another dish."
+                  />
+                </label>
+                <p>
+                  This message will appear in the customer's order and their
+                  notification.
+                </p>
+                <button
+                  className="btn primary"
+                  disabled={busy || !rejectionMessage.trim()}
+                  onClick={async () => {
+                    if (
+                      await act(
+                        {
+                          action: "review_customer",
+                          order_id: o.id,
+                          accept: false,
+                          message: rejectionMessage.trim(),
+                        },
+                        "Order rejected and the customer has been notified.",
+                      )
+                    )
+                      setRejecting(false);
+                  }}
+                >
+                  Confirm rejection
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+        {manager &&
+          o.status === "cancelled" &&
+          o.details?.restaurant_message && (
+            <div className="online-review">
+              <h3>Message sent to the customer</h3>
+              <p>{o.details.restaurant_message}</p>
+            </div>
+          )}
         <div className="detail-status">
           <Status order={o} />
           <span className={`kitchen-badge ${o.kitchen_status}`}>
@@ -2486,17 +2623,19 @@ function OrderDetail({
                 : "Driver arrival confirmed. Mark the kitchen ready when the food is prepared."}
           </p>
         )}
-        {manager && !terminal(o.status) && (
-          <label className="reason-label">
-            Update reason <span>required for delivery status changes</span>
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Confirmed handover at the counter"
-              maxLength={500}
-            />
-          </label>
-        )}
+        {manager &&
+          !terminal(o.status) &&
+          !(o.customer_order && o.status === "draft") && (
+            <label className="reason-label">
+              Update reason <span>required for delivery status changes</span>
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. Confirmed handover at the counter"
+                maxLength={500}
+              />
+            </label>
+          )}
         {o.status === "out_for_delivery" && o.payment === "cash" && (
           <label className="cash-confirm">
             <input
@@ -2542,7 +2681,7 @@ function OrderDetail({
               </button>
             </>
           )}
-          {manager && o.status === "draft" && (
+          {manager && o.status === "draft" && !o.customer_order && (
             <button
               className="btn primary"
               disabled={busy}
@@ -2553,10 +2692,7 @@ function OrderDetail({
                 )
               }
             >
-              <Radio size={16} />{" "}
-              {o.customer_order
-                ? "Confirm order & find a driver"
-                : "Publish order"}
+              <Radio size={16} /> Publish order
             </button>
           )}
           {manager && o.status === "awaiting_driver" && (
@@ -2575,6 +2711,11 @@ function OrderDetail({
           )}
           {manager &&
             o.kitchen_status === "preparing" &&
+            !(
+              o.customer_order &&
+              o.status === "draft" &&
+              !o.customer_confirmed_at
+            ) &&
             !terminal(o.status) && (
               <button
                 className="btn"
@@ -2644,6 +2785,7 @@ function OrderDetail({
             </button>
           )}
           {manager &&
+            !(o.customer_order && o.status === "draft") &&
             !o.picked_up_at &&
             ["draft", "awaiting_driver", "assigned", "arrived"].includes(
               o.status,

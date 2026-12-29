@@ -43,6 +43,14 @@ The customer address form includes Home/Work/Hangout/Other presets, custom label
 
 Migration `20261229082158_customer_order_notifications.sql` is installed in the approved project. Read-only checks confirmed all 17 existing orders and three staff notification devices were preserved, RLS and device-key privacy remain enforced, anonymous subscription/test calls and direct device writes are denied, and no public SECURITY DEFINER functions exist. It adds customer-only recipient checks and opt-in flags and retains server-secret authorization for dispatch. It does not disable email confirmation. No SMS, WhatsApp or paid notification provider has been enabled. All 47 tests and the production build passed, and the local phone layout, Home/Work/Hangout saves, address lookup and preservation of typed instructions were verified. Actual notification delivery and sound require a phone check.
 
+## Branch acceptance, rejection and sound alerts
+
+Online checkout creates a branch order automatically and queues a new-order push for that branch's managers and admins. New online orders have separate Accept order and Reject order actions. Acceptance notifies the customer while keeping the order unpublished; Publish to drivers then releases the offer and alerts eligible drivers. Unpublished accepted orders remain in Accepted. Rejection requires a message, preserves it under the existing private-details RLS, and shows it only in the owning customer's receipt and push notification. Rejected receipts make clear that no cash payment is due.
+
+Tap Enable order sound on the branch screen to activate three short electronic beeps that repeat every 15 seconds while an online order awaits review. Test sound and Mute are available. A reopened browser may require Resume order sound. The branch screen must remain open for repeating audio; background phone alerts use the existing push setup and device sound settings.
+
+Migration `20261229090224_branch_order_review.sql` is installed in the approved project. Verification confirmed all 18 existing orders and three notification devices were preserved, anonymous review RPC access and direct message updates are denied, RLS remains enabled, acceptance is required before publication and no public SECURITY DEFINER functions exist. All 48 tests and the production build passed. Local browser checks covered manager acceptance, separate publication, required rejection text, the customer receipt/deep link, phone layout and sound enable/mute controls. No live orders were accepted, rejected or published for testing. Auth email confirmation settings were not changed.
+
 ## Driver pickup sequence update
 
 The driver UI now uses compact expandable offers and a six-step delivery journey. Driver arrival requires an explicit branch-manager confirmation; food collection and departure are separate driver actions. The manager has a Confirm arrivals filter and an arrival confirmation card above the order map.

@@ -685,9 +685,6 @@ export function CustomerSite() {
           title={tr("Your orders", "طلباتك")}
           onClose={() => setPanel(null)}
         >
-          {authId && snapshot.profile && (
-            <PhoneNotifications customer demo={!liveConfigured} ar={ar} />
-          )}
           {currentOrder ? (
             <>
               <button
@@ -731,6 +728,9 @@ export function CustomerSite() {
                 </p>
               )}
             </div>
+          )}
+          {authId && snapshot.profile && (
+            <PhoneNotifications customer demo={!liveConfigured} ar={ar} />
           )}
         </StoreDialog>
       )}
@@ -1819,7 +1819,11 @@ function customerStage(order: CustomerOrder, ar: boolean) {
     index,
     label:
       order.status === "cancelled"
-        ? text(ar, "Cancelled", "ملغي")
+        ? text(
+            ar,
+            order.restaurant_message ? "Order rejected" : "Cancelled",
+            order.restaurant_message ? "تم رفض الطلب" : "ملغي",
+          )
         : ar
           ? labels[index][1]
           : labels[index][0],
@@ -1871,11 +1875,33 @@ function CustomerOrderView({
           ))}
         </ol>
       )}
-      {order.status === "draft" && (
+      {order.status === "cancelled" && order.restaurant_message && (
+        <div className="store-restaurant-message" role="status">
+          <strong>
+            {tr("Message from the restaurant", "رسالة من المطعم")}
+          </strong>
+          <p>{order.restaurant_message}</p>
+          <p>
+            {tr(
+              "No cash payment is due for this rejected order.",
+              "لا يُطلب منك أي دفع نقدي لهذا الطلب المرفوض.",
+            )}
+          </p>
+        </div>
+      )}
+      {order.status === "draft" && !order.confirmed_at && (
         <p className="store-muted">
           {tr(
             "The restaurant is reviewing your order. This page updates automatically.",
             "المطعم يراجع طلبك، سيتم تحديث هذه الصفحة تلقائياً.",
+          )}
+        </p>
+      )}
+      {order.status === "draft" && order.confirmed_at && (
+        <p className="store-muted">
+          {tr(
+            "The restaurant accepted your order and is preparing it. It will publish the delivery request to drivers next.",
+            "قبل المطعم طلبك ويقوم بتجهيزه. سيتم نشر طلب التوصيل للسائقين بعد ذلك.",
           )}
         </p>
       )}
@@ -1915,7 +1941,9 @@ function CustomerOrderView({
         </div>
         <div className="store-grand-total">
           <span>
-            {tr("Total · cash on delivery", "الإجمالي · نقداً عند الاستلام")}
+            {order.status === "cancelled"
+              ? tr("Order total · cancelled", "إجمالي الطلب · ملغي")
+              : tr("Total · cash on delivery", "الإجمالي · نقداً عند الاستلام")}
           </span>
           <b>SAR {money(order.food_total + order.delivery_fee, true)}</b>
         </div>
