@@ -6,7 +6,7 @@ Testing app: https://rustic-grill-driverapp.vercel.app
 
 ## Customer ordering and menu management
 
-`/` is the public customer storefront. `/staff`, `/admin`, and `/driver` open the existing staff workspace. Signed-in staff arriving at `/` are redirected to `/staff`; use `/?shop=1` to preview the storefront intentionally.
+`/` always opens the public customer storefront, including for signed-in staff. Its Staff login link opens `/login`, the shared sign-in for admins, managers and drivers. The authenticated account determines the dashboard: `/admin`, `/manager`, or `/driver`. Opening a different role's URL routes to the signed-in account's own dashboard; changing the URL never grants a role. `/staff` remains a compatible entry for saved links and phone notifications. Customer accounts without staff access see a clear explanation and a link back to the customer site.
 
 The customer menu preserves the supplied final ZIP's stylesheet, fonts, layout and 116 photos. Its isolated menu frame uses the shared database catalog. First visits choose Madinah or Makkah and a delivery address with a map pin. Customers can create email/password accounts, save profiles and addresses, customize dishes, order with cash on delivery, and view receipts and preparation/delivery progress. After pickup, the customer's own active delivery shows the driver's recent location and the restaurant-to-address road route. Location expires and disappears after completion; the customer cannot access the fleet map.
 

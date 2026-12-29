@@ -2417,6 +2417,16 @@ label > textarea {
   margin-top: 25px;
   text-align: center;
 }
+.login-customer-link {
+  display: block;
+  padding: 12px;
+  margin-top: 10px;
+  color: var(--red, #a31c20);
+  text-align: center;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 
 /* Operational text stays readable at normal browser zoom. */
 .brand > span,

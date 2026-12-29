@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   Activity as ActivityIcon,
   ArrowDownToLine,
@@ -149,6 +150,7 @@ const titles: Record<Page, string> = {
 };
 
 export function Workspace() {
+  const router = useRouter();
   const [data, setData] = useState<Snapshot | null>(null),
     [page, setPage] = useState<Page>("orders"),
     [demoUser, setDemoUser] = useState(identities[0].id);
@@ -203,12 +205,31 @@ export function Workspace() {
       });
       const result = await response.json();
       if (request !== currentRequest.current) return;
-      if (response.status === 401) {
+      if (
+        response.status === 401 ||
+        result.error === "Your account is inactive or has not been provisioned."
+      ) {
         setAuthNeeded(true);
         setData(null);
+        setError(
+          response.status === 401
+            ? ""
+            : "This account does not have staff access. Use your staff account or return to the customer site.",
+        );
+        if (window.location.pathname !== "/login")
+          router.replace("/login" + window.location.search, { scroll: false });
         return;
       }
       if (!response.ok) throw new Error(result.error);
+      const dashboard = {
+        admin: "/admin",
+        manager: "/manager",
+        driver: "/driver",
+      }[result.user.role as "admin" | "manager" | "driver"];
+      if (!dashboard)
+        throw new Error("This account does not have staff access.");
+      if (window.location.pathname !== dashboard)
+        router.replace(dashboard + window.location.search, { scroll: false });
       if (roleLanding.current !== result.user.id) {
         roleLanding.current = result.user.id;
         setPage(result.user.role === "admin" ? "overview" : "orders");
@@ -224,7 +245,7 @@ export function Workspace() {
     } finally {
       setLoading(false);
     }
-  }, [headers]);
+  }, [headers, router]);
   useEffect(() => {
     const saved =
       sessionStorage.getItem("rustic-demo-user") ||
@@ -346,8 +367,17 @@ export function Workspace() {
     setData(null);
     setProfileMenu(false);
     setAuthNeeded(true);
+    setError("");
+    router.replace("/login", { scroll: false });
   };
-  if (authNeeded) return <Login onSuccess={() => void refresh()} />;
+  if (authNeeded)
+    return (
+      <Login
+        accessError={error}
+        onAttempt={() => setError("")}
+        onSuccess={() => void refresh()}
+      />
+    );
   if (!data)
     return (
       <div className="boot">
@@ -2663,13 +2693,22 @@ function OrderDetail({
   );
 }
 
-function Login({ onSuccess }: { onSuccess: () => void }) {
+function Login({
+  onSuccess,
+  onAttempt,
+  accessError,
+}: {
+  onSuccess: () => void;
+  onAttempt: () => void;
+  accessError: string;
+}) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
     setError("");
+    onAttempt();
     const form = new FormData(e.currentTarget);
     const result = await getBrowserClient()!.auth.signInWithPassword({
       email: String(form.get("email")),
@@ -2699,8 +2738,11 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
       <div className="login-form-panel">
         <form onSubmit={submit}>
           <span className="eyebrow">WELCOME BACK</span>
-          <h2>Let’s keep things moving.</h2>
-          <p>Sign in to your Rustic workspace.</p>
+          <h2>Staff sign in</h2>
+          <p>
+            Admins, managers and drivers sign in here. Your account opens your
+            dashboard automatically.
+          </p>
           <label>
             Email address
             <input
@@ -2720,9 +2762,9 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
               required
             />
           </label>
-          {error && (
+          {(error || accessError) && (
             <p className="form-error" role="alert">
-              {error}
+              {error || accessError}
             </p>
           )}
           <button className="btn primary" disabled={busy}>
@@ -2734,6 +2776,9 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
             Sign in
           </button>
           <small>Need access? Contact your Rustic administrator.</small>
+          <a className="login-customer-link" href="/">
+            Back to customer website
+          </a>
         </form>
       </div>
     </div>

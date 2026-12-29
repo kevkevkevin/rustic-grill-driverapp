@@ -19,6 +19,7 @@
   font-weight: 700;
 }
 .store-app {
+  position: relative;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -63,6 +64,26 @@
   border: 0;
   background: none;
   color: #4d0101;
+}
+.store-staff-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #4d0101;
+  font-size: 12px;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.store-staff-cover {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 20px;
+  z-index: 1;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #f4efe6;
 }
 .store-city {
   text-align: start;

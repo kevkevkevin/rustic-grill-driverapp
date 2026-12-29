@@ -27,7 +27,7 @@ Open the Vercel URL on the phone and sign in with an existing sample account. On
 
 ## Customer storefront update
 
-The customer storefront uses `/`; staff use `/staff`, `/admin`, or `/driver`. Existing signed-in staff Home Screen launches redirect to `/staff`. Staff notification clicks also target `/staff`. The service worker still avoids caching private pages or API responses.
+The customer storefront always uses `/`, even when a staff member is signed in. Staff login uses `/login` and opens `/admin`, `/manager`, or `/driver` according to the authenticated account. `/staff` remains compatible with saved links and staff notification clicks, routing to the account's own dashboard. Signed-out dashboard visits use the shared login page. Home Screen icons using the root manifest open the customer website; staff can use the Staff login link to reach their workspace. The service worker still avoids caching private pages or API responses.
 
 Both customer migrations are installed in the approved Supabase project: `20261228085719_customer_storefront.sql` and `20261229074204_consolidate_menu_read_policies.sql`. Read-only checks confirmed 62 menu items, 11 categories, two closed cities with null delivery fees, all 17 existing orders preserved, RLS on every new table, blocked direct menu writes, private customer/order links, authenticated-only checkout, zero exposed SECURITY DEFINER functions, and the admin photo-upload policy. Advisor Center's three overlapping menu policy warnings were resolved; the existing disabled leaked-password-protection warning and informational notices remain.
 

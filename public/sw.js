@@ -45,7 +45,7 @@ self.addEventListener("notificationclick", (event) => {
       const client = windows.find(
         (window) =>
           new URL(window.url).origin === self.location.origin &&
-          ["/staff", "/admin", "/driver"].some((path) =>
+          ["/staff", "/admin", "/manager", "/driver"].some((path) =>
             new URL(window.url).pathname.startsWith(path),
           ),
       );

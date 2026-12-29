@@ -20,6 +20,7 @@ import {
   Navigation,
   LocateFixed,
   LogOut,
+  LogIn,
   Package,
 } from "lucide-react";
 import { getBrowserClient, liveConfigured } from "@/lib/supabase";
@@ -136,19 +137,10 @@ export function CustomerSite() {
       return;
     }
     let disposed = false;
-    void db.auth.getSession().then(async ({ data }) => {
+    void db.auth.getSession().then(({ data }) => {
       if (disposed) return;
       const user = data.session?.user;
       setAuthId(user?.id || null);
-      if (user && !new URLSearchParams(window.location.search).has("shop")) {
-        const role = await db
-          .from("profiles")
-          .select("role,active")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (!disposed && role.data?.active)
-          window.location.replace("/staff" + window.location.search);
-      }
     });
     const { data: listener } = db.auth.onAuthStateChange((_event, session) => {
       if (!disposed) setAuthId(session?.user.id || null);
@@ -402,6 +394,12 @@ export function CustomerSite() {
       className={`store-app ${ar ? "store-ar" : ""}`}
       dir={ar ? "rtl" : "ltr"}
     >
+      {!city && (
+        <a className="store-staff-entry store-staff-cover" href="/login">
+          <LogIn size={16} />
+          {tr("Staff login", "دخول الموظفين")}
+        </a>
+      )}
       {city && (
         <header className="store-toolbar">
           <button
@@ -434,6 +432,10 @@ export function CustomerSite() {
               <span>{tr("Cart", "السلة")}</span>
               {count > 0 && <b>{count}</b>}
             </button>
+            <a className="store-staff-entry" href="/login">
+              <LogIn size={16} />
+              {tr("Staff login", "دخول الموظفين")}
+            </a>
           </div>
         </header>
       )}
@@ -599,7 +601,7 @@ export function CustomerSite() {
               {tr("Sign in", "تسجيل الدخول")}
             </button>
           )}
-          <a className="store-staff-link" href="/staff">
+          <a className="store-staff-link" href="/login">
             {tr("Staff & driver sign in", "دخول الموظفين والسائقين")}
           </a>
         </StoreDialog>
@@ -862,7 +864,7 @@ function AuthDialog({
           ? tr("Already have an account? Sign in", "لديك حساب؟ تسجيل الدخول")
           : tr("New to Rustic? Create an account", "جديد في رستك؟ أنشئ حساباً")}
       </button>
-      <a className="store-staff-link" href="/staff">
+      <a className="store-staff-link" href="/login">
         {tr("Staff & driver sign in", "دخول الموظفين والسائقين")}
       </a>
     </StoreDialog>
