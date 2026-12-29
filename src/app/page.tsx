@@ -1,4 +1,4 @@
-import { Workspace } from "@/components/workspace";
+import { CustomerSite } from "@/components/customer-site";
 export default function Page() {
-  return <Workspace />;
+  return <CustomerSite />;
 }

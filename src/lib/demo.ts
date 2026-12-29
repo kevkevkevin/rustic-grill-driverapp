@@ -205,6 +205,7 @@ export class DemoStore {
       )
       .map((o) => {
         const copy = structuredClone(o);
+        delete copy.customer_id;
         const area = deliveryArea(o.details);
         copy.delivery_area_latitude = area?.latitude ?? null;
         copy.delivery_area_longitude = area?.longitude ?? null;
@@ -215,6 +216,7 @@ export class DemoStore {
             driver?.approval !== "approved")
         ) {
           delete copy.details;
+          delete copy.items;
           copy.food_total = 0;
           copy.cash_collected = null;
           copy.external_reference = "";
@@ -343,6 +345,8 @@ export class DemoStore {
     if (cmd.action === "broadcast") {
       if (!manager || !["draft", "awaiting_driver"].includes(order.status))
         throw new Error("This order cannot be published.");
+      if (order.customer_order && order.status === "draft")
+        order.customer_confirmed_at = new Date().toISOString();
       order.status = "awaiting_driver";
       for (const key of this.declined)
         if (key.endsWith(`:${order.id}`)) this.declined.delete(key);

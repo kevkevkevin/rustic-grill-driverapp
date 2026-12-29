@@ -1,0 +1,2307 @@
+{
+  "settings": {
+    "salad": {
+      "img": "salad",
+      "en": "Green salad",
+      "ar": "سلطة خضراء"
+    },
+    "sideNames": {
+      "fries": [
+        "French fries",
+        "بطاطس مقلية"
+      ],
+      "sweet-potato": [
+        "Sweet potato",
+        "بطاطس حلوة"
+      ],
+      "mashed": [
+        "Mashed potato",
+        "بطاطس مهروسة"
+      ],
+      "corn": [
+        "Sweet corn",
+        "ذرة مشوية"
+      ],
+      "rice": [
+        "White rice",
+        "أرز أبيض"
+      ],
+      "salad": [
+        "Green salad",
+        "سلطة خضراء"
+      ]
+    },
+    "allergens": {
+      "milk": [
+        "3-11",
+        "Milk",
+        "حليب"
+      ],
+      "gluten": [
+        "3-12",
+        "Gluten",
+        "جلوتين"
+      ],
+      "nuts": [
+        "3-13",
+        "Nuts",
+        "مكسرات"
+      ],
+      "mustard": [
+        "4-0",
+        "Mustard",
+        "خردل"
+      ]
+    },
+    "size": {
+      "rustic-fries": 0.92
+    },
+    "shape": {
+      "avocado-toast": 1.178,
+      "chicken-philly": 1.009,
+      "chops-3": 1.224,
+      "chops-5": 1.204,
+      "cookie-dough": 1.022,
+      "corn": 1.219,
+      "crunchy": 1.213,
+      "double-smash": 1.176,
+      "double-truffle": 1.06,
+      "english-cake": 1.2,
+      "fairfax": 1.175,
+      "french-toast": 1.216,
+      "fries": 0.862,
+      "grilled-chicken": 1.192,
+      "honey-grill": 1.231,
+      "juicy-lucy": 1.159,
+      "london-cake": 1.16,
+      "mac-balls": 1.147,
+      "mashed": 1.132,
+      "mini-cookies": 1.183,
+      "muffin": 1.111,
+      "off-the-grill": 1.177,
+      "omelet": 1.179,
+      "pancakes": 1.203,
+      "pudding": 1.063,
+      "ribeye-salad": 1.232,
+      "ribeye": 1.205,
+      "ribs": 1.296,
+      "rice": 1.369,
+      "rocca": 1.254,
+      "rustic-breakfast": 1.187,
+      "rustic-burger": 1.139,
+      "rustic-classic": 1.171,
+      "rustic-club": 1.083,
+      "rustic-fries": 1.123,
+      "striploin": 1.199,
+      "sweet-potato": 0.835,
+      "taste-of-philly": 1.204,
+      "tenders": 0.983,
+      "tiramisu": 1.129,
+      "triple-smash": 1.158
+    },
+    "served": {
+      "fries": [
+        "fresh French fries",
+        "البطاطس المقلية الطازجة"
+      ],
+      "sweet-potato": [
+        "fresh sweet potato",
+        "البطاطس الحلوة الطازجة"
+      ],
+      "mashed": [
+        "fresh mashed potato",
+        "البطاطس المهروسة الطازجة"
+      ],
+      "corn": [
+        "fresh sweet corn",
+        "الذرة المشوية الطازجة"
+      ],
+      "rice": [
+        "fresh white rice",
+        "الأرز الأبيض الطازج"
+      ],
+      "salad": [
+        "a fresh green salad",
+        "السلطة الخضراء الطازجة"
+      ]
+    },
+    "branches": {
+      "makkah": {
+        "en": "Makkah",
+        "ar": "مكة المكرمة",
+        "hours": [
+          [
+            "Sat – Wed",
+            "السبت – الأربعاء",
+            "7:00 AM – 1:00 AM"
+          ],
+          [
+            "Thu – Fri",
+            "الخميس – الجمعة",
+            "7:00 AM – 2:00 AM"
+          ]
+        ]
+      },
+      "madinah": {
+        "en": "Madinah",
+        "ar": "المدينة المنورة",
+        "hours": [
+          [
+            "Sat – Wed",
+            "السبت – الأربعاء",
+            "1:00 PM – 1:00 AM"
+          ],
+          [
+            "Thu – Fri",
+            "الخميس – الجمعة",
+            "1:00 PM – 2:00 AM"
+          ]
+        ]
+      }
+    }
+  },
+  "categories": [
+    {
+      "id": "breakfast",
+      "config": {
+        "id": "breakfast",
+        "icon": "4-1",
+        "en": "Breakfast",
+        "ar": "الفطور",
+        "bg": "kraft",
+        "hero": "rustic-breakfast",
+        "branches": []
+      },
+      "sort_order": 0,
+      "enabled": true
+    },
+    {
+      "id": "starters",
+      "config": {
+        "id": "starters",
+        "icon": "0-4",
+        "en": "Starters",
+        "ar": "المقبلات",
+        "bg": "red",
+        "hero": "tenders"
+      },
+      "sort_order": 1,
+      "enabled": true
+    },
+    {
+      "id": "sandwiches",
+      "config": {
+        "id": "sandwiches",
+        "icon": "0-6",
+        "en": "Sandwiches",
+        "ar": "السندويتشات",
+        "bg": "oud",
+        "hero": "taste-of-philly",
+        "addons": 1
+      },
+      "sort_order": 2,
+      "enabled": true
+    },
+    {
+      "id": "burgers",
+      "config": {
+        "id": "burgers",
+        "icon": "0-5",
+        "en": "Burgers",
+        "ar": "البرجر",
+        "bg": "red",
+        "hero": "double-truffle",
+        "addons": 1
+      },
+      "sort_order": 3,
+      "enabled": true
+    },
+    {
+      "id": "mains",
+      "config": {
+        "id": "mains",
+        "icon": "0-2",
+        "en": "Main dishes",
+        "ar": "الأطباق الرئيسية",
+        "bg": "oud",
+        "hero": "striploin"
+      },
+      "sort_order": 4,
+      "enabled": true
+    },
+    {
+      "id": "sides",
+      "config": {
+        "id": "sides",
+        "icon": "0-7",
+        "en": "Side dishes",
+        "ar": "الأطباق الجانبية",
+        "bg": "kraft",
+        "hero": "fries"
+      },
+      "sort_order": 5,
+      "enabled": true
+    },
+    {
+      "id": "salads",
+      "config": {
+        "id": "salads",
+        "icon": "0-8",
+        "en": "Salads",
+        "ar": "السلطات",
+        "bg": "red",
+        "hero": "rocca"
+      },
+      "sort_order": 6,
+      "enabled": true
+    },
+    {
+      "id": "desserts",
+      "config": {
+        "id": "desserts",
+        "icon": "1-0",
+        "en": "Desserts",
+        "ar": "الحلويات",
+        "bg": "oud",
+        "hero": "tiramisu"
+      },
+      "sort_order": 7,
+      "enabled": true
+    },
+    {
+      "id": "drinks",
+      "config": {
+        "id": "drinks",
+        "icon": "cup",
+        "en": "Refreshments",
+        "ar": "مشروبات منعشة",
+        "list": "drinks"
+      },
+      "sort_order": 8,
+      "enabled": true
+    },
+    {
+      "id": "extras",
+      "config": {
+        "id": "extras",
+        "icon": "4-0",
+        "en": "Sauces & add‑ons",
+        "ar": "الصوص والإضافات",
+        "list": "extras"
+      },
+      "sort_order": 9,
+      "enabled": true
+    },
+    {
+      "id": "offers",
+      "config": {
+        "en": "Offers",
+        "ar": "العروض"
+      },
+      "sort_order": -1,
+      "enabled": true
+    }
+  ],
+  "items": [
+    {
+      "id": "rustic-breakfast",
+      "category_id": "breakfast",
+      "config": {
+        "img": "rustic-breakfast",
+        "en": "Rustic breakfast",
+        "ar": "رستك بريك فاست",
+        "price": 64,
+        "kcal": 965,
+        "den": "Eggs, bacon, sausages, cheese balls, pancakes, toast and salad.",
+        "dar": "بيض وبيكون ونقانق وكرات جبن وبان كيك وتوست وسلطة",
+        "choose": [
+          [
+            "Orange juice",
+            "عصير برتقال",
+            170
+          ],
+          [
+            "V60 coffee",
+            "قهوة V60",
+            5
+          ]
+        ]
+      },
+      "price": 6400,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "omelet",
+      "category_id": "breakfast",
+      "config": {
+        "img": "omelet",
+        "en": "Rustic protein omelet",
+        "ar": "أومليت بروتين رستك",
+        "price": 33,
+        "kcal": 150,
+        "den": "Three egg whites with halloumi and toast.",
+        "dar": "أومليت من ثلاثة بياض بيض مع الحلوم والتوست",
+        "choose": [
+          [
+            "Salad",
+            "سلطة",
+            null
+          ],
+          [
+            "Hot dog",
+            "هوت دوغ",
+            null
+          ],
+          [
+            "Bacon",
+            "بيكون",
+            165
+          ]
+        ]
+      },
+      "price": 3300,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "rustic-club",
+      "category_id": "breakfast",
+      "config": {
+        "img": "rustic-club",
+        "en": "Rustic club",
+        "ar": "رستك كلوب",
+        "price": 36,
+        "kcal": 949,
+        "den": "Grilled chicken, smoked turkey, bacon, cheese and iceberg lettuce in toasted bread.",
+        "dar": "دجاج مشوي مع ديك رومي مدخن، بيكون، جبن وخس آيسبرغ في خبز التوست المحمص"
+      },
+      "price": 3600,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "avocado-toast",
+      "category_id": "breakfast",
+      "config": {
+        "img": "avocado-toast",
+        "en": "Avocado toast",
+        "ar": "أفوكادو توست",
+        "price": 27,
+        "kcal": 410,
+        "den": "Toast with mashed avocado, lemon and fresh onions.",
+        "dar": "توست مع الأفوكادو المهروس والليمون والبصل الطازج",
+        "choose": [
+          [
+            "Boiled egg",
+            "بيض مسلوق",
+            null
+          ],
+          [
+            "Scrambled egg",
+            "بيض مخفوق",
+            null
+          ],
+          [
+            "Fried egg",
+            "بيض مقلي",
+            null
+          ]
+        ]
+      },
+      "price": 2700,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "fairfax",
+      "category_id": "breakfast",
+      "config": {
+        "img": "fairfax",
+        "en": "Fairfax",
+        "ar": "فيرفيسك",
+        "price": 18,
+        "kcal": 486,
+        "den": "Scrambled eggs with melted cheese and caramelized onions in a toasted bun.",
+        "dar": "بيض مخفوق مع جبن ذائب وبصل مكرمل في خبز برغر محمص"
+      },
+      "price": 1800,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "rustic-fries",
+      "category_id": "starters",
+      "config": {
+        "img": "rustic-fries",
+        "en": "Rustic fries",
+        "ar": "رستك فرايز",
+        "price": 29,
+        "kcal": 475,
+        "den": "Fries with cheese sauce and either beef bacon or crispy chicken.",
+        "dar": "بطاطس مع صوص الجبنة واختيارك من البيكون البقري أو الدجاج المقرمش",
+        "al": [
+          "milk"
+        ],
+        "choose": [
+          [
+            "Beef bacon",
+            "بيكون بقري",
+            165
+          ],
+          [
+            "Crispy chicken",
+            "دجاج مقرمش",
+            null
+          ]
+        ],
+        "side": "chicken",
+        "opts": [
+          {
+            "img": "chicken",
+            "en": "Crispy chicken",
+            "ar": "دجاج مقرمش",
+            "d": [
+              "Fries with cheese sauce and crispy chicken.",
+              "بطاطس مع صوص الجبنة والدجاج المقرمش"
+            ]
+          },
+          {
+            "img": "bacon",
+            "en": "Beef bacon",
+            "ar": "بيكون بقري",
+            "d": [
+              "Fries with cheese sauce and beef bacon.",
+              "بطاطس مع صوص الجبنة والبيكون البقري"
+            ]
+          }
+        ]
+      },
+      "price": 2900,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "tenders",
+      "category_id": "starters",
+      "config": {
+        "img": "tenders",
+        "en": "Chicken tenders",
+        "ar": "تشكن تندرز",
+        "price": 29,
+        "kcal": 523,
+        "den": "5 pieces with your choice of sauce.",
+        "dar": "5 قطع مع اختيارك من الصوص",
+        "al": [
+          "gluten"
+        ],
+        "choose": [
+          [
+            "Black pepper",
+            "بلاك بيبر",
+            173
+          ],
+          [
+            "Pink sauce",
+            "بنك صوص",
+            119
+          ],
+          [
+            "Truffle",
+            "ترافل",
+            167
+          ],
+          [
+            "Buffalo",
+            "بافلو",
+            127
+          ],
+          [
+            "Ranch",
+            "رانش",
+            113
+          ]
+        ],
+        "per25": 1
+      },
+      "price": 2900,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "mac-balls",
+      "category_id": "starters",
+      "config": {
+        "img": "mac-balls",
+        "en": "Mac & cheese balls",
+        "ar": "ماك اند تشيز بولز",
+        "price": 34,
+        "kcal": 365,
+        "den": "Macaroni balls stuffed with Swiss cheese.",
+        "dar": "كرات المعكرونة المحشوة بالجبن السويسري",
+        "al": [
+          "milk"
+        ],
+        "note": [
+          "Crispy outside, soft and cheesy inside, served with sauce and grated cheese.",
+          "مقرمشة من الخارج وطرية بالجبن من الداخل، تُقدم مع الصوص والجبن المبشور"
+        ]
+      },
+      "price": 3400,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "taste-of-philly",
+      "category_id": "sandwiches",
+      "config": {
+        "img": "taste-of-philly",
+        "en": "Taste of Philly",
+        "ar": "تيست أوف فيلي",
+        "price": 49,
+        "kcal": 720,
+        "den": "Tender beef slices with cheese.",
+        "dar": "شرائح رقيقة من أضلاع اللحم البقري مع الجبن",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 4900,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "chicken-philly",
+      "category_id": "sandwiches",
+      "config": {
+        "img": "chicken-philly",
+        "en": "Chicken Philly",
+        "ar": "تشكن فيلي",
+        "price": 33,
+        "kcal": 560,
+        "den": "Chicken breast slices with cheese.",
+        "dar": "شرائح صدور الدجاج الطرية مع الجبن",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 3300,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "rustic-burger",
+      "category_id": "burgers",
+      "config": {
+        "img": "rustic-burger",
+        "en": "Rustic",
+        "ar": "رستك",
+        "price": 35,
+        "kcal": 578,
+        "den": "Grilled Black Angus beef with fresh lettuce, cheese, and our burger sauce.",
+        "dar": "لحم بلاك أنجوس المشوي على الفحم، يُقدم مع الخس الطازج، الجبن، وصوص البرجر الخاص",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 3500,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "juicy-lucy",
+      "category_id": "burgers",
+      "config": {
+        "img": "juicy-lucy",
+        "en": "Juicy Lucy",
+        "ar": "جوسي لوسي",
+        "price": 47,
+        "kcal": 689,
+        "den": "Two premium Black Angus beef patties stuffed with melted cheese, fresh lettuce, & burger sauce.",
+        "dar": "قطعتان من لحم البلاك أنجوس الفاخر المحشو بالجبن الغني، مع الخس وصوص البرجر",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 4700,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "crunchy",
+      "category_id": "burgers",
+      "config": {
+        "img": "crunchy",
+        "en": "Crunchy",
+        "ar": "كرانشي",
+        "price": 30,
+        "kcal": 620,
+        "den": "Crispy fried chicken breast with lettuce, red cabbage, and special crunchy sauce.",
+        "dar": "صدر دجاج مقلي ومقرمش، يُقدم مع الخس، الملفوف الأحمر، وصوص الكرانشي المميزة",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 3000,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "grilled-chicken",
+      "category_id": "burgers",
+      "config": {
+        "img": "grilled-chicken",
+        "en": "Grilled chicken",
+        "ar": "دجاج مشوي",
+        "price": 30,
+        "kcal": 533,
+        "den": "Grilled chicken breast with Swiss cheese, fresh lettuce, and special sauce.",
+        "dar": "شرائح صدور الدجاج المشوية مع الجبنة السويسرية، الخس الطازج، والصوص الخاص",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 3000,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "double-truffle",
+      "category_id": "burgers",
+      "config": {
+        "img": "double-truffle",
+        "en": "Double truffle",
+        "ar": "دبل ترفل",
+        "price": 46,
+        "kcal": 675,
+        "den": "Double Black Angus beef burger with rich truffle sauce.",
+        "dar": "قطعتان برجر من لحم البلاك أنجوس الفاخر مع صوص الترافل الغني",
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 4600,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "double-smash",
+      "category_id": "burgers",
+      "config": {
+        "img": "double-smash",
+        "en": "Double smash",
+        "ar": "دبل سماش",
+        "price": 23,
+        "kcal": 550,
+        "den": "Two premium Black Angus beef patties with two layers of melted cheese, fresh lettuce, & onions.",
+        "dar": "قطعتان من لحم بلاك أنجوس البقري الفاخر مع طبقتين من الجبن الذائب، والخس الطازج، والبصل"
+      },
+      "price": 2300,
+      "sort_order": 5,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "triple-smash",
+      "category_id": "burgers",
+      "config": {
+        "img": "triple-smash",
+        "en": "Triple smash",
+        "ar": "تربل سماش",
+        "price": 30,
+        "kcal": 780,
+        "den": "Three premium Black Angus beef patties with three layers of melted cheese, fresh lettuce, & onions.",
+        "dar": "ثلاث قطع من لحم بلاك أنجوس البقري الفاخر مع ثلاث طبقات من الجبن الذائب، والخس الطازج، والبصل"
+      },
+      "price": 3000,
+      "sort_order": 6,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "chops-3",
+      "category_id": "mains",
+      "config": {
+        "img": "chops-3",
+        "en": "Lamb chops (3 pcs)",
+        "ar": "ريش (3 قطع)",
+        "price": 59,
+        "kcal": 475,
+        "den": "Three pieces of grilled lamb chops, served with a fresh green salad.",
+        "dar": "ثلاث قطع من ريش الغنم المتبلة والمشوية، تُقدم مع السلطة الخضراء الطازجة",
+        "al": [],
+        "side": "salad",
+        "plain": [
+          "Three pieces of grilled lamb chops.",
+          "ثلاث قطع من ريش الغنم المتبلة والمشوية"
+        ]
+      },
+      "price": 5900,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "chops-5",
+      "category_id": "mains",
+      "config": {
+        "img": "chops-5",
+        "en": "Lamb chops (5 pcs)",
+        "ar": "ريش (5 قطع)",
+        "price": 109,
+        "kcal": 1323,
+        "den": "Five pieces of grilled lamb chops.",
+        "dar": "خمس قطع من ريش الغنم المتبلة والمشوية",
+        "al": [],
+        "side": "corn"
+      },
+      "price": 10900,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "off-the-grill",
+      "category_id": "mains",
+      "config": {
+        "img": "off-the-grill",
+        "en": "Off the grill",
+        "ar": "أوف ذا جريل",
+        "price": 59,
+        "kcal": 460,
+        "den": "378g grilled chicken breast, prepared in our signature Rustic style.",
+        "dar": "378 غراماً من صدور الدجاج المشوية على طريقة \"رستك\" الخاصة",
+        "al": [],
+        "side": "fries"
+      },
+      "price": 5900,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "ribeye",
+      "category_id": "mains",
+      "config": {
+        "img": "ribeye",
+        "en": "Ribeye steak",
+        "ar": "ريب آي ستيك",
+        "price": 127,
+        "kcal": 740,
+        "den": "270g grilled ribeye steak.",
+        "dar": "270 جرام من الريب آي ستيك المشوي",
+        "al": [],
+        "side": "mashed"
+      },
+      "price": 12700,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "ribs",
+      "category_id": "mains",
+      "config": {
+        "img": "ribs",
+        "en": "BBQ short beef ribs (3 pcs)",
+        "ar": "أضلاع البقر باربيكيو (3 قطع)",
+        "price": 159,
+        "kcal": 1710,
+        "den": "Three tender beef short ribs, served with BBQ sauce.",
+        "dar": "ثلاثة أضلاع من لحم البقر الطري، تُقدم مع صوص الباربكيو",
+        "al": [],
+        "side": "fries"
+      },
+      "price": 15900,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "striploin",
+      "category_id": "mains",
+      "config": {
+        "img": "striploin",
+        "en": "Striploin steak",
+        "ar": "ستريب لوين ستيك",
+        "price": 118,
+        "kcal": 700,
+        "den": "270g grilled striploin steak.",
+        "dar": "270 جرام من ستريب لوين ستيك المشوي",
+        "al": [],
+        "side": "fries"
+      },
+      "price": 11800,
+      "sort_order": 5,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "fries",
+      "category_id": "sides",
+      "config": {
+        "img": "fries",
+        "en": "French fries",
+        "ar": "بطاطس مقلية",
+        "price": 11,
+        "kcal": 312,
+        "al": []
+      },
+      "price": 1100,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "sweet-potato",
+      "category_id": "sides",
+      "config": {
+        "img": "sweet-potato",
+        "en": "Sweet potatoes",
+        "ar": "بطاطس حلوة",
+        "price": 18,
+        "kcal": 233,
+        "al": []
+      },
+      "price": 1800,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "mashed",
+      "category_id": "sides",
+      "config": {
+        "img": "mashed",
+        "en": "Mashed potatoes",
+        "ar": "بطاطس مهروسة",
+        "price": 13,
+        "kcal": 720,
+        "al": [
+          "gluten",
+          "milk"
+        ]
+      },
+      "price": 1300,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "corn",
+      "category_id": "sides",
+      "config": {
+        "img": "corn",
+        "en": "Grilled sweet corn",
+        "ar": "ذرة حلوة مشوية",
+        "price": 13,
+        "kcal": 290,
+        "al": []
+      },
+      "price": 1300,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "rice",
+      "category_id": "sides",
+      "config": {
+        "img": "rice",
+        "en": "White rice",
+        "ar": "أرز أبيض",
+        "price": 14,
+        "kcal": 240,
+        "al": []
+      },
+      "price": 1400,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "rocca",
+      "category_id": "salads",
+      "config": {
+        "img": "rocca",
+        "en": "Rocca salad",
+        "ar": "سلطة الروكا",
+        "price": 29,
+        "kcal": 240,
+        "den": "Fresh arugula leaves and pomegranate seeds, topped with rich Parmesan cheese, served with our special honey mustard and pomegranate molasses dressing.",
+        "dar": "أوراق الجرجير الطازجة وحبات الرمان مغطاة بشرائح جبنة البارميزان الغنية، تقدم مع صوص الخردل بالعسل ودبس الرمان",
+        "al": [
+          "nuts",
+          "mustard",
+          "milk"
+        ]
+      },
+      "price": 2900,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "honey-grill",
+      "category_id": "salads",
+      "config": {
+        "img": "honey-grill",
+        "en": "Grill honey grill",
+        "ar": "جريل هوني جريل",
+        "price": 31,
+        "kcal": 343,
+        "den": "Tender slices of grilled chicken served over lettuce and arugula with cherry tomatoes, topped with Parmesan cheese and our delicious honey mustard dressing.",
+        "dar": "شرائح الدجاج المشوي الطرية على طبقة من الخس وأوراق الجرجير مع الطماطم الكرزية، تقدم مع جبنة البارميزان وصوص الخردل بالعسل",
+        "al": [
+          "mustard",
+          "milk"
+        ]
+      },
+      "price": 3100,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "ribeye-salad",
+      "category_id": "salads",
+      "config": {
+        "img": "ribeye-salad",
+        "en": "Ribeye steak salad",
+        "ar": "سلطة ستيك الريب آي",
+        "price": 65,
+        "kcal": 240,
+        "den": "Premium cuts of ribeye steak mixed with fresh lettuce, arugula, and roasted corn, finished with Parmesan cheese and honey mustard dressing.",
+        "dar": "قطع لحم الريب آي مع تشكيلة من الخس والجرجير وحبات الذرة المشوية، تقدم مع جبنة البارميزان وصوص الخردل بالعسل",
+        "al": [
+          "mustard",
+          "milk"
+        ]
+      },
+      "price": 6500,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "rustic-classic",
+      "category_id": "desserts",
+      "config": {
+        "img": "rustic-classic",
+        "en": "Rustic classic",
+        "ar": "رستك كلاسيك",
+        "price": 27,
+        "kcal": 600,
+        "den": "Chocolate cake filled with hazelnut spread, served with vanilla ice cream & wafer crunch.",
+        "dar": "كيك شوكولاتة محشو بكريمة البندق، يقدم مع آيس كريم الفانيليا وويفر مقرمش"
+      },
+      "price": 2700,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "cookie-dough",
+      "category_id": "desserts",
+      "config": {
+        "img": "cookie-dough",
+        "en": "Cookie dough",
+        "ar": "كوكي دو",
+        "price": 23,
+        "kcal": 550,
+        "den": "Chocolate cookie dough with vanilla ice cream and white chocolate.",
+        "dar": "عجينة كوكيز بالشوكولاتة مع آيس كريم الفانيليا والشوكولاتة البيضاء"
+      },
+      "price": 2300,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "tiramisu",
+      "category_id": "desserts",
+      "config": {
+        "img": "tiramisu",
+        "en": "Tiramisu",
+        "ar": "تيراميسو",
+        "price": 20,
+        "kcal": 450,
+        "den": "Ladyfinger biscuits layered with Italian mascarpone cream.",
+        "dar": "طبقات من بسكويت الليدي فينجر وكريمة الماسكاربوني الإيطالية"
+      },
+      "price": 2000,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "pudding",
+      "category_id": "desserts",
+      "config": {
+        "img": "pudding",
+        "en": "Pudding",
+        "ar": "بودينغ",
+        "price": 27,
+        "kcal": 650,
+        "den": "Chocolate pudding with chocolate sauce and vanilla ice cream.",
+        "dar": "بودينغ شوكولاتة مع صوص الشوكولاتة وآيس كريم الفانيليا"
+      },
+      "price": 2700,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "french-toast",
+      "category_id": "desserts",
+      "config": {
+        "img": "french-toast",
+        "en": "French toast",
+        "ar": "فرنش توست",
+        "price": 25,
+        "kcal": 650,
+        "den": "French toast with vanilla ice cream and chocolate sauce.",
+        "dar": "فرنش توست مع آيس كريم الفانيليا وصوص الشوكولاتة"
+      },
+      "price": 2500,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "london-cake",
+      "category_id": "desserts",
+      "config": {
+        "img": "london-cake",
+        "en": "London cake",
+        "ar": "كيكه لندن",
+        "price": 19,
+        "kcal": null,
+        "den": "Indulge in the delicious taste of Belgian chocolate, layered with rich, silky caramel.",
+        "dar": "استمتع بالمذاق اللذيذ للشوكولاتة البلجيكية، الممزوجة بطبقات من الكراميل الغني ذي القوام المخملي"
+      },
+      "price": 1900,
+      "sort_order": 5,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "pancakes",
+      "category_id": "desserts",
+      "config": {
+        "img": "pancakes",
+        "en": "Pancakes",
+        "ar": "بان كيك",
+        "price": 20,
+        "kcal": 450,
+        "den": "Three pancakes served with maple syrup.",
+        "dar": "ثلاث قطع بان كيك تقدم مع شراب القيقب"
+      },
+      "price": 2000,
+      "sort_order": 6,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "english-cake",
+      "category_id": "desserts",
+      "config": {
+        "img": "english-cake",
+        "en": "English cake",
+        "ar": "إنجلش كيك",
+        "price": 10,
+        "kcal": 330,
+        "den": "A slice of classic butter cake.",
+        "dar": "شريحة من كيك الزبدة الكلاسيكي"
+      },
+      "price": 1000,
+      "sort_order": 7,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "mini-cookies",
+      "category_id": "desserts",
+      "config": {
+        "img": "mini-cookies",
+        "en": "Mini cookies",
+        "ar": "كوكيز ميني",
+        "price": 10,
+        "kcal": 570,
+        "den": "Mini cookies in vanilla and chocolate flavours.",
+        "dar": "كوكيز ميني بنكهتي الفانيليا والشوكولاتة"
+      },
+      "price": 1000,
+      "sort_order": 8,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "muffin",
+      "category_id": "desserts",
+      "config": {
+        "img": "muffin",
+        "en": "Chocolate & vanilla muffin",
+        "ar": "مافن الشوكولاتة والفانيليا",
+        "price": 8,
+        "kcal": 330,
+        "den": "A soft, fluffy muffin with rich chocolate vanilla flavor.",
+        "dar": "مافن طري وهش بنكهة غنية من الشوكولاتة والفانيليا"
+      },
+      "price": 800,
+      "sort_order": 9,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-0",
+      "category_id": "drinks",
+      "config": {
+        "en": "Fresh orange juice",
+        "ar": "عصير برتقال طازج",
+        "price": 18,
+        "kcal": 170,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 1800,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-1",
+      "category_id": "drinks",
+      "config": {
+        "en": "Iced tea",
+        "ar": "آيس تي",
+        "price": 18,
+        "kcal": 120,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 1800,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-2",
+      "category_id": "drinks",
+      "config": {
+        "en": "Pepsi",
+        "ar": "بيبسي",
+        "price": 6,
+        "kcal": 150,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 600,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-3",
+      "category_id": "drinks",
+      "config": {
+        "en": "Diet Pepsi",
+        "ar": "بيبسي دايت",
+        "price": 6,
+        "kcal": 0,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 600,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-4",
+      "category_id": "drinks",
+      "config": {
+        "en": "7Up",
+        "ar": "سفن أب",
+        "price": 6,
+        "kcal": 145,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 600,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-5",
+      "category_id": "drinks",
+      "config": {
+        "en": "Diet 7Up",
+        "ar": "سفن أب دايت",
+        "price": 6,
+        "kcal": 0,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 600,
+      "sort_order": 5,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-6",
+      "category_id": "drinks",
+      "config": {
+        "en": "Sparkling water",
+        "ar": "مياه غازية",
+        "price": 7,
+        "kcal": 0,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 700,
+      "sort_order": 6,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "drink-7",
+      "category_id": "drinks",
+      "config": {
+        "en": "Water",
+        "ar": "مياه",
+        "price": 5,
+        "kcal": 0,
+        "img": "drinks",
+        "kind": "drink"
+      },
+      "price": 500,
+      "sort_order": 7,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "sauce-0",
+      "category_id": "extras",
+      "config": {
+        "en": "Black pepper",
+        "ar": "بلاك بيبر",
+        "price": 3,
+        "kcal": 173,
+        "img": "side-fries",
+        "kind": "sauce"
+      },
+      "price": 300,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "sauce-1",
+      "category_id": "extras",
+      "config": {
+        "en": "Pink sauce",
+        "ar": "بنك صوص",
+        "price": 3,
+        "kcal": 119,
+        "img": "side-fries",
+        "kind": "sauce"
+      },
+      "price": 300,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "sauce-2",
+      "category_id": "extras",
+      "config": {
+        "en": "Truffle",
+        "ar": "ترافل",
+        "price": 5,
+        "kcal": 167,
+        "img": "side-fries",
+        "kind": "sauce"
+      },
+      "price": 500,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "sauce-3",
+      "category_id": "extras",
+      "config": {
+        "en": "Buffalo",
+        "ar": "بافلو",
+        "price": 3,
+        "kcal": 127,
+        "img": "side-fries",
+        "kind": "sauce"
+      },
+      "price": 300,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "sauce-4",
+      "category_id": "extras",
+      "config": {
+        "en": "Ranch",
+        "ar": "رانش",
+        "price": 3,
+        "kcal": 113,
+        "img": "side-fries",
+        "kind": "sauce"
+      },
+      "price": 300,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "addon-0",
+      "category_id": "extras",
+      "config": {
+        "en": "Slice of beef",
+        "ar": "شريحة لحم",
+        "price": 13,
+        "kcal": 332,
+        "img": "side-bacon",
+        "kind": "addon"
+      },
+      "price": 1300,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "addon-1",
+      "category_id": "extras",
+      "config": {
+        "en": "Slice of chicken",
+        "ar": "شريحة دجاج",
+        "price": 13,
+        "kcal": 300,
+        "img": "side-bacon",
+        "kind": "addon"
+      },
+      "price": 1300,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "addon-2",
+      "category_id": "extras",
+      "config": {
+        "en": "Egg",
+        "ar": "بيض",
+        "price": 3,
+        "kcal": 70,
+        "img": "side-bacon",
+        "kind": "addon"
+      },
+      "price": 300,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "addon-3",
+      "category_id": "extras",
+      "config": {
+        "en": "Bacon",
+        "ar": "بيكون",
+        "price": 8,
+        "kcal": 165,
+        "img": "side-bacon",
+        "kind": "addon"
+      },
+      "price": 800,
+      "sort_order": 3,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "addon-4",
+      "category_id": "extras",
+      "config": {
+        "en": "Cheese",
+        "ar": "جبنة",
+        "price": 3,
+        "kcal": 113,
+        "img": "side-bacon",
+        "kind": "addon"
+      },
+      "price": 300,
+      "sort_order": 4,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "offer-0",
+      "category_id": "offers",
+      "config": {
+        "art": "tagline",
+        "bg": "white",
+        "en": "Lunch offer",
+        "ar": "عرض الغداء",
+        "price": 49,
+        "imgs": [
+          "fries",
+          "taste-of-philly",
+          "mac-balls"
+        ],
+        "sen": "Taste of Philly, French fries, mac & cheese balls and a Pepsi",
+        "sar": "تيست أوف فيلي، بطاطس مقلية، ماك اند تشيز بولز وبيبسي",
+        "img": "fries",
+        "den": "Taste of Philly, French fries, mac & cheese balls and a Pepsi",
+        "dar": "تيست أوف فيلي، بطاطس مقلية، ماك اند تشيز بولز وبيبسي",
+        "kind": "offer"
+      },
+      "price": 4900,
+      "sort_order": 0,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "offer-1",
+      "category_id": "offers",
+      "config": {
+        "art": "sun",
+        "bg": "kraft",
+        "word": "Breakfast",
+        "en": "Rustic breakfast",
+        "ar": "رستك بريك فاست",
+        "price": 64,
+        "imgs": [
+          "rustic-breakfast"
+        ],
+        "branches": [],
+        "sen": "Eggs, bacon, sausages, cheese balls, pancakes, toast and salad",
+        "sar": "بيض وبيكون ونقانق وكرات جبن وبان كيك وتوست وسلطة",
+        "img": "rustic-breakfast",
+        "den": "Eggs, bacon, sausages, cheese balls, pancakes, toast and salad",
+        "dar": "بيض وبيكون ونقانق وكرات جبن وبان كيك وتوست وسلطة",
+        "kind": "offer"
+      },
+      "price": 6400,
+      "sort_order": 1,
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "offer-2",
+      "category_id": "offers",
+      "config": {
+        "art": "words",
+        "bg": "red",
+        "words": [
+          "Triple",
+          "Smash"
+        ],
+        "en": "Triple smash",
+        "ar": "تربل سماش",
+        "price": 30,
+        "imgs": [
+          "triple-smash"
+        ],
+        "sen": "Three Black Angus patties with three layers of melted cheese",
+        "sar": "ثلاث قطع من لحم بلاك أنجوس مع ثلاث طبقات من الجبن الذائب",
+        "img": "triple-smash",
+        "den": "Three Black Angus patties with three layers of melted cheese",
+        "dar": "ثلاث قطع من لحم بلاك أنجوس مع ثلاث طبقات من الجبن الذائب",
+        "kind": "offer"
+      },
+      "price": 3000,
+      "sort_order": 2,
+      "archived": false,
+      "version": 1
+    }
+  ],
+  "availability": [
+    {
+      "item_id": "rustic-breakfast",
+      "city": "madinah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "rustic-breakfast",
+      "city": "makkah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "omelet",
+      "city": "madinah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "omelet",
+      "city": "makkah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "rustic-club",
+      "city": "madinah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "rustic-club",
+      "city": "makkah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "avocado-toast",
+      "city": "madinah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "avocado-toast",
+      "city": "makkah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "fairfax",
+      "city": "madinah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "fairfax",
+      "city": "makkah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "rustic-fries",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rustic-fries",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "tenders",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "tenders",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "mac-balls",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "mac-balls",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "taste-of-philly",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "taste-of-philly",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "chicken-philly",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "chicken-philly",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rustic-burger",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rustic-burger",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "juicy-lucy",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "juicy-lucy",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "crunchy",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "crunchy",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "grilled-chicken",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "grilled-chicken",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "double-truffle",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "double-truffle",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "double-smash",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "double-smash",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "triple-smash",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "triple-smash",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "chops-3",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "chops-3",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "chops-5",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "chops-5",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "off-the-grill",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "off-the-grill",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "ribeye",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "ribeye",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "ribs",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "ribs",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "striploin",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "striploin",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "fries",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "fries",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sweet-potato",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sweet-potato",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "mashed",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "mashed",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "corn",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "corn",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rice",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rice",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rocca",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rocca",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "honey-grill",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "honey-grill",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "ribeye-salad",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "ribeye-salad",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rustic-classic",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "rustic-classic",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "cookie-dough",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "cookie-dough",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "tiramisu",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "tiramisu",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "pudding",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "pudding",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "french-toast",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "french-toast",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "london-cake",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "london-cake",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "pancakes",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "pancakes",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "english-cake",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "english-cake",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "mini-cookies",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "mini-cookies",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "muffin",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "muffin",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-0",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-0",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-1",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-1",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-2",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-2",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-3",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-3",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-4",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-4",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-5",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-5",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-6",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-6",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-7",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "drink-7",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-0",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-0",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-1",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-1",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-2",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-2",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-3",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-3",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-4",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "sauce-4",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-0",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-0",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-1",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-1",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-2",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-2",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-3",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-3",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-4",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "addon-4",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "offer-0",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "offer-0",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "offer-1",
+      "city": "madinah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "offer-1",
+      "city": "makkah",
+      "visible": false,
+      "available": true
+    },
+    {
+      "item_id": "offer-2",
+      "city": "madinah",
+      "visible": true,
+      "available": true
+    },
+    {
+      "item_id": "offer-2",
+      "city": "makkah",
+      "visible": true,
+      "available": true
+    }
+  ],
+  "shops": [
+    {
+      "city": "madinah",
+      "delivery_fee": null,
+      "accepting_orders": false,
+      "version": 1
+    },
+    {
+      "city": "makkah",
+      "delivery_fee": null,
+      "accepting_orders": false,
+      "version": 1
+    }
+  ]
+}

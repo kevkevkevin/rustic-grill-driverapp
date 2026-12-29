@@ -1,3 +1,4 @@
+import type { OrderItem } from "./store-types";
 export type Role = "admin" | "manager" | "driver";
 export type OrderStatus =
   | "draft"
@@ -36,6 +37,10 @@ export type PrivateDetails = {
   longitude: number | null;
 };
 export type Order = {
+  customer_id?: string | null; // Demo server ownership; never sent in staff snapshots.
+  customer_order?: boolean;
+  customer_confirmed_at?: string | null;
+  items?: OrderItem[];
   id: string;
   reference: string;
   branch_id: string;

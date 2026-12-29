@@ -74,7 +74,7 @@ test("service worker shows a visible alert, never caches pages, and focuses the 
         claim: async () => {},
         matchAll: async () => [
           {
-            url: "https://rustic.example/",
+            url: "https://rustic.example/staff",
             postMessage: (data: any) => messages.push(data),
             focus: async () => {
               focused++;
@@ -123,5 +123,5 @@ test("service worker shows a visible alert, never caches pages, and focuses the 
     },
   });
   await work;
-  assert.equal(opened, "/");
+  assert.equal(opened, "/staff");
 });

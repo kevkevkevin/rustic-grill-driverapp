@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Rustic Grill Dispatch",
+    name: "Rustic Grill",
     short_name: "Rustic",
-    description: "Your Rustic delivery workspace",
+    description: "Order food and follow your Rustic deliveries",
     start_url: "/",
     scope: "/",
     display: "standalone",

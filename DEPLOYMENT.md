@@ -2,7 +2,7 @@
 
 URL: https://rustic-grill-driverapp.vercel.app
 
-Published on 21 December 2026 using the existing Vercel account and GitHub repository. The login page is public; application records require Supabase authentication and database policies.
+Published on 21 December 2026 using the existing Vercel account and GitHub repository. The customer storefront and menu are public; customer and staff records require Supabase authentication and database policies.
 
 - Vercel project: `kevins-projects-1524bd04/rustic-grill-driverapp`
 - Production branch: `main` in `kevkevkevin/rustic-grill-driverapp`
@@ -24,6 +24,18 @@ Verified on the Vercel URL: Ready production deployment, driver sign-in and conn
 ## Phone testing on Vercel
 
 Open the Vercel URL on the phone and sign in with an existing sample account. On iPhone/iPad, add the site to the Home Screen, launch that icon, and sign in there. Open Account, tap Enable phone notifications, allow the system prompt, and tap Send test. Delivery and sound on a physical phone still need this on-device check. Phone notification, silent, and Focus settings control alert presentation. SMS remains unconfigured.
+
+## Customer storefront update
+
+The customer storefront uses `/`; staff use `/staff`, `/admin`, or `/driver`. Existing signed-in staff Home Screen launches redirect to `/staff`. Staff notification clicks also target `/staff`. The service worker still avoids caching private pages or API responses.
+
+Both customer migrations are installed in the approved Supabase project: `20261228085719_customer_storefront.sql` and `20261229074204_consolidate_menu_read_policies.sql`. Read-only checks confirmed 62 menu items, 11 categories, two closed cities with null delivery fees, all 17 existing orders preserved, RLS on every new table, blocked direct menu writes, private customer/order links, authenticated-only checkout, zero exposed SECURITY DEFINER functions, and the admin photo-upload policy. Advisor Center's three overlapping menu policy warnings were resolved; the existing disabled leaked-password-protection warning and informational notices remain.
+
+Before accepting customer orders, sign in as admin, open Menu, set the delivery fee for each city, and enable checkout for that city. Fees have deliberately not been invented or enabled during deployment. Customer orders are cash on delivery and enter the existing manager confirmation queue, with receipt snapshots and food options available to the kitchen and assigned driver.
+
+Before public customer registration, configure a verification email sender in Supabase Authentication → Email / SMTP. Custom SMTP is currently off; the built-in sender is restricted and is unsuitable for public customer signup. Email confirmation remains enabled. Site URL and the confirmation redirect are configured for `https://rustic-grill-driverapp.vercel.app/`. No new email provider or paid service has been configured. Existing staff sign-ins are unaffected.
+
+Verification includes 45 automated checks, TypeScript and production build, a complete fictional local delivery, customer-only tracking checks, mobile English/Arabic layouts and preservation of the original ZIP's stylesheet and 116 photo files. The isolated PostgreSQL storefront test passed again after policy consolidation. No fictional production orders were created during this update.
 
 ## Driver pickup sequence update
 

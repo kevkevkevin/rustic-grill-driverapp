@@ -24,6 +24,7 @@ import {
 import { branchNavigationUrl, navigationUrl } from "@/lib/locations";
 import { driverJobs, driverJourney, driverNextStep } from "@/lib/driver-flow";
 import { DeliveryProgress } from "./delivery-progress";
+import { OrderItemsList } from "./order-items";
 import { OrderRouteMap } from "./delivery-map";
 import { PhoneNotifications } from "./phone-notifications";
 import {
@@ -770,6 +771,7 @@ function ActiveDelivery({
         </span>
       </div>
       <DeliveryProgress order={order} />
+      <OrderItemsList items={order.items} showPrices={false} />
       <div className="driver-next">
         <span className="driver-next-icon">
           {out || order.picked_up_at ? (

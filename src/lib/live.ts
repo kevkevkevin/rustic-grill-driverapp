@@ -18,12 +18,15 @@ export async function liveSnapshot(
       .order("created_at", { ascending: false })
       .limit(30),
     db.from("driver_earnings").select("*"),
+    db
+      .from("order_items")
+      .select("order_id,snapshot,position")
+      .order("position"),
   ]);
   for (const result of results)
     if (result.error) throw new Error(result.error.message);
-  const [branches, orders, drivers, details, activity, earnings] = results.map(
-    (r) => r.data ?? [],
-  );
+  const [branches, orders, drivers, details, activity, earnings, items] =
+    results.map((r) => r.data ?? []);
   return {
     mode: "live",
     user,
@@ -36,6 +39,7 @@ export async function liveSnapshot(
           : details.find((d) => d.order_id === o.id);
       return {
         ...o,
+        items: items.filter((i) => i.order_id === o.id).map((i) => i.snapshot),
         food_total: privateRow?.food_total ?? 0,
         cash_collected: privateRow?.cash_collected ?? null,
         external_reference: privateRow?.external_reference ?? "",

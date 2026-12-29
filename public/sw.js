@@ -35,7 +35,7 @@ self.addEventListener("notificationclick", (event) => {
   const valid =
     typeof order === "string" &&
     /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(order);
-  const path = valid ? `/?order=${encodeURIComponent(order)}` : "/";
+  const path = valid ? `/staff?order=${encodeURIComponent(order)}` : "/staff";
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({
@@ -43,7 +43,11 @@ self.addEventListener("notificationclick", (event) => {
         includeUncontrolled: true,
       });
       const client = windows.find(
-        (window) => new URL(window.url).origin === self.location.origin,
+        (window) =>
+          new URL(window.url).origin === self.location.origin &&
+          ["/staff", "/admin", "/driver"].some((path) =>
+            new URL(window.url).pathname.startsWith(path),
+          ),
       );
       if (client) {
         client.postMessage({

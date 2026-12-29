@@ -1,8 +1,22 @@
-# Rustic Dispatch
+# Rustic Grill
 
-A responsive delivery workspace for Rustic Grill, built with Next.js, TypeScript, Tailwind CSS, and Supabase. The attached logo is preserved in `public/logo.png`. Brand colors: Rustic red `#a31c20`, charcoal, warm white, and herb green.
+A customer ordering site and delivery workspace for Rustic Grill, built with Next.js, TypeScript, Tailwind CSS, and Supabase. The attached logo is preserved in `public/logo.png`. Brand colors: Rustic red `#a31c20`, charcoal, warm white, and herb green.
 
 Testing app: https://rustic-grill-driverapp.vercel.app
+
+## Customer ordering and menu management
+
+`/` is the public customer storefront. `/staff`, `/admin`, and `/driver` open the existing staff workspace. Signed-in staff arriving at `/` are redirected to `/staff`; use `/?shop=1` to preview the storefront intentionally.
+
+The customer menu preserves the supplied final ZIP's stylesheet, fonts, layout and 116 photos. Its isolated menu frame uses the shared database catalog. First visits choose Madinah or Makkah and a delivery address with a map pin. Customers can create email/password accounts, save profiles and addresses, customize dishes, order with cash on delivery, and view receipts and preparation/delivery progress. After pickup, the customer's own active delivery shows the driver's recent location and the restaurant-to-address road route. Location expires and disappears after completion; the customer cannot access the fleet map.
+
+Admin → Menu controls category and item details, photos, prices, archive/restore, and separate city visibility and availability. Archiving preserves earlier receipts. Admins must set a delivery fee and explicitly open checkout for each city; both cities initially have no fee and checkout closed. Menu prices and delivery fees use integer halalas internally. Checkout recalculates totals in PostgreSQL, rejects changed prices, and uses an idempotency key. New online orders appear in the same manager queue and require confirmation before drivers receive them. Kitchen and driver views include the saved food options.
+
+Apply `20261228085719_customer_storefront.sql` and `20261229074204_consolidate_menu_read_policies.sql` when provisioning another database. The connected project has both migrations installed, 62 catalog items and 11 categories, with all 17 existing orders preserved. Menu photos uploaded by admins use the public `menu-images` bucket; uploads require an active admin and a valid JPEG/PNG/WebP file up to 5 MB. Customer account/order links remain in a private table with direct client access denied.
+
+Public customer verification emails need a custom SMTP sender configured in Supabase Authentication. The connected project's email confirmation remains enabled and its custom SMTP is currently off, so public account verification is pending that setup. Its Site URL and allowed confirmation redirect point to the Vercel production URL. No paid email service, SMS, or card payment service has been enabled.
+
+The 45 automated checks and production build passed for this integration. The full customer-to-manager-to-driver workflow was exercised with fictional local data, including cash completion and one earnings credit. No fictional live customer orders were created. Database advisors show no new menu policy warnings after consolidation; the existing Auth warning and informational private-table/unused-index notices remain.
 
 The `main` branch contains the Next.js application deployed on Vercel. Phone push is configured in Vercel Production; enable it per device in Account and use Send test to check delivery. The [`sites-deployment` branch](https://github.com/kevkevkevin/rustic-grill-driverapp/tree/sites-deployment) preserves the earlier Cloudflare / Sites build. See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment details and phone testing steps. Private environment values are excluded from both branches; copy `.env.example` to `.env.local` and supply your own settings to connect a local checkout.
 

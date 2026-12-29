@@ -57,6 +57,8 @@ import { deliveryStatusLabel } from "@/lib/driver-flow";
 import { AddressPicker } from "./address-picker";
 import { StaffDeliveryMap } from "./staff-delivery-map";
 import { OnlineDriverMap } from "./online-driver-map";
+import { AdminMenu } from "./admin-menu";
+import { OrderItemsList } from "./order-items";
 import {
   PhoneNotifications,
   PhoneNotificationListener,
@@ -85,7 +87,9 @@ type Page =
   | "reports"
   | "branches"
   | "activity"
-  | "settings";
+  | "settings"
+  | "menu";
+// Menu management is an admin-only destination.
 const identities = [
   {
     id: "20000000-0000-4000-8000-000000000002",
@@ -130,6 +134,7 @@ const nav = [
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "drivers", label: "Drivers", icon: Bike },
   { id: "branches", label: "Branches", icon: Building2 },
+  { id: "menu", label: "Menu", icon: ShoppingBag },
   { id: "reports", label: "Reports", icon: ChartNoAxesCombined },
 ] as const;
 const titles: Record<Page, string> = {
@@ -140,6 +145,7 @@ const titles: Record<Page, string> = {
   branches: "Our branches",
   activity: "Activity log",
   settings: "Workspace settings",
+  menu: "Menu management",
 };
 
 export function Workspace() {
@@ -386,14 +392,16 @@ export function Workspace() {
     month: "2-digit",
     day: "2-digit",
   });
-  const orders = branchOrders.filter((o) =>
-    period === "week"
-      ? new Date(o.created_at).getTime() > Date.now() - 7 * 86400000
-      : riyadhDate(o.created_at, {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }) === today,
+  const orders = branchOrders.filter(
+    (o) =>
+      (o.status === "draft" && !!o.customer_order) ||
+      (period === "week"
+        ? new Date(o.created_at).getTime() > Date.now() - 7 * 86400000
+        : riyadhDate(o.created_at, {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }) === today),
   );
   const active = orders.filter(
       (o) => !terminal(o.status) && o.status !== "draft",
@@ -430,6 +438,7 @@ export function Workspace() {
           o.status === "arrived" &&
           !o.arrival_confirmed_at) ||
         (tab === "delivered" && o.status === "delivered") ||
+        (tab === "online" && o.status === "draft" && !!o.customer_order) ||
         (tab === "draft" && o.status === "draft"),
     )
     .filter((o) => paymentFilter === "all" || o.payment === paymentFilter)
@@ -545,7 +554,10 @@ export function Workspace() {
         <div className="nav-label">{isAdmin ? "ADMIN" : "MANAGER"}</div>
         <nav aria-label="Main navigation">
           {nav
-            .filter((n) => isAdmin || !["overview", "branches"].includes(n.id))
+            .filter(
+              (n) =>
+                isAdmin || !["overview", "branches", "menu"].includes(n.id),
+            )
             .map((n) => (
               <button
                 key={n.id}
@@ -736,9 +748,11 @@ export function Workspace() {
                         ? "Track completed deliveries and the numbers that matter."
                         : page === "branches"
                           ? "Local kitchens. One connected workspace."
-                          : page === "activity"
-                            ? "A shared record of who changed what, and when."
-                            : "Your account, brand, and connection details."}
+                          : page === "menu"
+                            ? "Manage your menu, city availability, photos and online ordering."
+                            : page === "activity"
+                              ? "A shared record of who changed what, and when."
+                              : "Your account, brand, and connection details."}
               </p>
             </div>
             <div className="heading-actions">
@@ -974,6 +988,13 @@ export function Workspace() {
                   >
                     {[
                       { id: "active", label: "Active", count: active.length },
+                      {
+                        id: "online",
+                        label: "New online",
+                        count: orders.filter(
+                          (o) => o.status === "draft" && o.customer_order,
+                        ).length,
+                      },
                       {
                         id: "awaiting_driver",
                         label: "Awaiting driver",
@@ -1270,6 +1291,7 @@ export function Workspace() {
             </div>
           )}
 
+          {page === "menu" && isAdmin && <AdminMenu />}
           {page === "drivers" && (
             <>
               <OnlineDriverMap drivers={fleet} branches={data.branches} />
@@ -1888,7 +1910,9 @@ function Status({ order }: { order: Order }) {
   return (
     <span className={`status-badge ${order.status}`}>
       <i />
-      {deliveryStatusLabel(order) ?? statusLabel[order.status]}
+      {order.customer_order && order.status === "draft"
+        ? "New online order"
+        : (deliveryStatusLabel(order) ?? statusLabel[order.status])}
     </span>
   );
 }
@@ -2329,6 +2353,7 @@ function OrderDetail({
             </p>
           </div>
         </div>
+        <OrderItemsList items={o.items} />
         <StaffDeliveryMap order={o} branch={branch} />
         {o.details ? (
           <div className="customer-details">
@@ -2498,7 +2523,10 @@ function OrderDetail({
                 )
               }
             >
-              <Radio size={16} /> Publish order
+              <Radio size={16} />{" "}
+              {o.customer_order
+                ? "Confirm order & find a driver"
+                : "Publish order"}
             </button>
           )}
           {manager && o.status === "awaiting_driver" && (
