@@ -77,7 +77,7 @@ export function DriverWorkspace({
   const [expandedOffer, setExpandedOffer] = useState<string | null>(null);
   const [completedDelivery, setCompletedDelivery] = useState<Pick<
     Order,
-    "reference" | "accepted_earnings"
+    "reference" | "accepted_earnings" | "test_order"
   > | null>(null);
   const driver = data.drivers.find((d) => d.id === data.user.id);
   const approved = driver?.approval === "approved";
@@ -283,6 +283,7 @@ export function DriverWorkspace({
                   setCompletedDelivery({
                     reference: order.reference,
                     accepted_earnings: order.accepted_earnings,
+                    test_order: order.test_order,
                   })
                 }
               />
@@ -294,9 +295,15 @@ export function DriverWorkspace({
                 <p>#{completedDelivery.reference}</p>
                 <h2>Delivery complete</h2>
                 <p>
-                  Nice work. SAR{" "}
-                  {money(completedDelivery.accepted_earnings ?? 0, true)} has
-                  been added to your earnings.
+                  {completedDelivery.test_order ? (
+                    "Test delivery completed. No real wallet credit was created."
+                  ) : (
+                    <>
+                      Nice work. SAR{" "}
+                      {money(completedDelivery.accepted_earnings ?? 0, true)}{" "}
+                      has been added to your earnings.
+                    </>
+                  )}
                 </p>
                 <DeliveryProgress
                   order={{ status: "delivered", kitchen_status: "ready" }}
@@ -623,6 +630,7 @@ function Offer({
           </span>
           <strong>{order.district}</strong>
           <small>
+            {order.test_order && "TEST ORDER · "}
             {order.kitchen_status === "ready"
               ? "Ready for pickup"
               : `Preparing · ${order.prep_minutes} min`}{" "}
@@ -770,6 +778,12 @@ function ActiveDelivery({
           SAR {money(order.accepted_earnings ?? 0, true)}
         </span>
       </div>
+      {order.test_order && (
+        <div className="driver-test-order">
+          <strong>TEST DELIVERY · no real charge</strong>
+          <p>Do not collect cash. This test does not credit your wallet.</p>
+        </div>
+      )}
       <DeliveryProgress order={order} />
       <OrderItemsList items={order.items} showPrices={false} />
       <div className="driver-next">

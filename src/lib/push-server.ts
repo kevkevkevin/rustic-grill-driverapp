@@ -47,7 +47,12 @@ export async function dispatchPushJobs(db: SupabaseClient, force = false) {
               const result = await webpush.sendNotification(
                 job.subscription,
                 JSON.stringify(
-                  pushPayload(job.kind, job.order_id, job.message),
+                  pushPayload(
+                    job.kind,
+                    job.order_id,
+                    job.message,
+                    job.test_order,
+                  ),
                 ),
                 {
                   vapidDetails: {

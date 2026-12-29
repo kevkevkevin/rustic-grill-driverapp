@@ -19,6 +19,7 @@ export type PushKind =
   | "customer_cancelled"
   | "customer_test";
 export type PushJob = {
+  test_order?: boolean;
   id: string;
   lease: string;
   kind: PushKind;
@@ -69,6 +70,7 @@ export function pushPayload(
   kind: PushKind,
   orderId: string | null,
   message?: string | null,
+  testOrder = false,
 ) {
   const messages: Record<PushKind, string> = {
     offer: "A new delivery is available. Open Rustic to review it.",
@@ -94,7 +96,7 @@ export function pushPayload(
     customer_test: "Order notifications are working on this device.",
   };
   return {
-    title: "Rustic Grill",
+    title: testOrder ? "Rustic Grill · TEST ORDER" : "Rustic Grill",
     body:
       kind === "customer_rejected" && message
         ? `The restaurant could not accept your order: ${message

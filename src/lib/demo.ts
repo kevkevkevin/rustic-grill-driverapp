@@ -318,7 +318,9 @@ export class DemoStore {
         );
       order.status = "assigned";
       order.driver_id = user.id;
-      order.accepted_earnings = Math.round(order.delivery_fee * 0.8);
+      order.accepted_earnings = order.test_order
+        ? 0
+        : Math.round(order.delivery_fee * 0.8);
       order.arrival_confirmed_at = null;
       order.picked_up_at = null;
       driver.busy = true;
@@ -475,7 +477,10 @@ export class DemoStore {
         order.completed_at = new Date().toISOString();
         order.cash_collected =
           order.payment === "cash" ? cmd.cash_collected! : 0;
-        if (!this.earnings.some((e) => e.order_id === order.id))
+        if (
+          !order.test_order &&
+          !this.earnings.some((e) => e.order_id === order.id)
+        )
           this.earnings.push({
             id: randomUUID(),
             order_id: order.id,

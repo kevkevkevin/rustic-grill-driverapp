@@ -438,6 +438,7 @@ export function Workspace() {
       (o) => !terminal(o.status) && o.status !== "draft",
     ),
     delivered = orders.filter((o) => o.status === "delivered");
+  const financialDelivered = delivered.filter((o) => !o.test_order);
   const fleet = data.drivers.filter(
     (d) => branch === "all" || d.branch_ids.includes(branch),
   );
@@ -455,7 +456,7 @@ export function Workspace() {
         !d.busy) ||
       (driverFilter === "pending" && d.approval === "pending"),
   );
-  const sales = delivered.reduce((s, o) => s + o.food_total, 0),
+  const sales = financialDelivered.reduce((s, o) => s + o.food_total, 0),
     earnings = data.earnings.filter((e) =>
       orders.some((o) => o.id === e.order_id),
     );
@@ -497,7 +498,7 @@ export function Workspace() {
       ? [
           ["Order", "Branch", "Status", "Earnings SAR"],
           ...orders
-            .filter((o) => o.driver_id === data.user.id)
+            .filter((o) => o.driver_id === data.user.id && !o.test_order)
             .map((o) => [
               o.reference,
               branchName(o.branch_id),
@@ -519,19 +520,21 @@ export function Workspace() {
             "Driver earnings SAR",
             "Cash collected SAR",
           ],
-          ...orders.map((o) => [
-            o.reference,
-            branchName(o.branch_id),
-            o.district,
-            statusLabel[o.status],
-            o.payment,
-            money(o.food_total, true),
-            money(o.delivery_fee, true),
-            o.accepted_earnings === null
-              ? ""
-              : money(o.accepted_earnings, true),
-            o.cash_collected === null ? "" : money(o.cash_collected, true),
-          ]),
+          ...orders
+            .filter((o) => !o.test_order)
+            .map((o) => [
+              o.reference,
+              branchName(o.branch_id),
+              o.district,
+              statusLabel[o.status],
+              o.payment,
+              money(o.food_total, true),
+              money(o.delivery_fee, true),
+              o.accepted_earnings === null
+                ? ""
+                : money(o.accepted_earnings, true),
+              o.cash_collected === null ? "" : money(o.cash_collected, true),
+            ]),
         ];
     const url = URL.createObjectURL(
       new Blob(
@@ -1540,7 +1543,10 @@ export function Workspace() {
                       <strong>
                         SAR{" "}
                         {money(
-                          delivered.reduce((s, o) => s + o.delivery_fee, 0),
+                          financialDelivered.reduce(
+                            (s, o) => s + o.delivery_fee,
+                            0,
+                          ),
                           true,
                         )}
                       </strong>
@@ -1570,8 +1576,10 @@ export function Workspace() {
                       <strong>
                         SAR{" "}
                         {money(
-                          delivered.reduce((s, o) => s + o.delivery_fee, 0) -
-                            earnings.reduce((s, e) => s + e.amount, 0),
+                          financialDelivered.reduce(
+                            (s, o) => s + o.delivery_fee,
+                            0,
+                          ) - earnings.reduce((s, e) => s + e.amount, 0),
                           true,
                         )}
                       </strong>
@@ -1595,7 +1603,7 @@ export function Workspace() {
                     {money(
                       isDriver
                         ? earnings.reduce((s, e) => s + e.amount, 0)
-                        : delivered.reduce(
+                        : financialDelivered.reduce(
                             (s, o) => s + (o.cash_collected ?? 0),
                             0,
                           ),
@@ -1972,6 +1980,7 @@ function Status({ order }: { order: Order }) {
   return (
     <span className={`status-badge ${order.status}`}>
       <i />
+      {order.test_order && "TEST · "}
       {order.customer_order && order.status === "draft"
         ? order.customer_confirmed_at
           ? "Accepted · publish to drivers"
@@ -2344,7 +2353,9 @@ function OrderDetail({
         cash_collected: cash ? o.food_total + o.delivery_fee : undefined,
       },
       status === "delivered"
-        ? "Delivered. Earnings have been recorded once."
+        ? o.test_order
+          ? "Test delivery completed. No wallet credit was created."
+          : "Delivered. Earnings have been recorded once."
         : "Delivery status updated.",
     );
   return (
@@ -2354,6 +2365,15 @@ function OrderDetail({
       onClose={onClose}
     >
       <div className="order-detail">
+        {o.test_order && (
+          <div className="online-review">
+            <strong>TEST ORDER · Moyasar sandbox</strong>
+            <p>
+              No real money was charged. Do not prepare real food. This delivery
+              does not credit the driver wallet.
+            </p>
+          </div>
+        )}
         {manager && o.customer_order && o.status === "draft" && (
           <section className="online-review">
             <h3>

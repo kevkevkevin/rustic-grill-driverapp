@@ -38,6 +38,7 @@ export type PrivateDetails = {
   longitude: number | null;
 };
 export type Order = {
+  test_order?: boolean;
   customer_id?: string | null; // Demo server ownership; never sent in staff snapshots.
   customer_order?: boolean;
   customer_confirmed_at?: string | null;

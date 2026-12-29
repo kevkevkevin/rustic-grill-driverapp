@@ -46,6 +46,8 @@ import { money, riyadhDate } from "@/lib/types";
 import { BRANCH_LOCATIONS, branchCoordinates } from "@/lib/locations";
 import { DeliveryMap } from "./delivery-map";
 import { CustomerCityPicker } from "./customer-city-picker";
+import { CustomerPayment } from "./customer-payment";
+import { orderIdValid } from "@/lib/push";
 import {
   PhoneNotifications,
   PhoneNotificationListener,
@@ -63,7 +65,15 @@ import {
   type DriverLocation,
 } from "@/lib/tracking";
 
-type Panel = "auth" | "profile" | "address" | "cart" | "orders" | "city" | null;
+type Panel =
+  | "auth"
+  | "profile"
+  | "address"
+  | "cart"
+  | "orders"
+  | "city"
+  | "payment"
+  | null;
 const emptySnapshot: CustomerSnapshot = {
   profile: null,
   addresses: [],
@@ -93,6 +103,10 @@ export function CustomerSite() {
     [loaded, setLoaded] = useState(false),
     [cartLoaded, setCartLoaded] = useState(false);
   const [customizing, setCustomizing] = useState<string | null>(null);
+  const [activePayment, setActivePayment] = useState<string | null>(null);
+  const [gatewayPayment, setGatewayPayment] = useState<string | null>(null);
+  const paymentReturn = useRef(false);
+  const cardCheckoutKey = useRef<{ input: string; key: string } | null>(null);
   const frame = useRef<HTMLIFrameElement>(null),
     checkoutKey = useRef(""),
     pendingCheckout = useRef(false);
@@ -137,6 +151,8 @@ export function CustomerSite() {
         localStorage.getItem("rustic-customer-address") || "null",
       );
       if (savedAddress) setGuestAddress(savedAddress);
+      const savedPayment = localStorage.getItem("rustic-pending-payment");
+      if (orderIdValid(savedPayment)) setActivePayment(savedPayment);
     } catch {}
     setCartLoaded(true);
     setLoaded(true);
@@ -161,6 +177,20 @@ export function CustomerSite() {
       listener.subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    if (!authReady) return;
+    const url = new URL(window.location.href);
+    const checkout = url.searchParams.get("checkout");
+    if (!orderIdValid(checkout)) return;
+    const payment = url.searchParams.get("id");
+    setActivePayment(checkout);
+    setGatewayPayment(orderIdValid(payment) ? payment : null);
+    paymentReturn.current = true;
+    setPanel(authId ? "payment" : "auth");
+    for (const name of ["checkout", "id", "status", "message"])
+      url.searchParams.delete(name);
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, [authReady, authId]);
   useEffect(() => {
     if (!loaded) return;
     void loadCatalog(city || "madinah").catch((e) => setError(e.message));
@@ -321,7 +351,7 @@ export function CustomerSite() {
       setBusy(false);
     }
   };
-  const checkout = async (notes: string) => {
+  const checkout = async (notes: string, payment: "cash" | "card") => {
     pendingCheckout.current = true;
     setError("");
     if (!authId) {
@@ -345,6 +375,34 @@ export function CustomerSite() {
       return;
     setBusy(true);
     try {
+      if (payment === "card") {
+        const input = {
+          city,
+          address_id: address.id,
+          lines: cart,
+          notes,
+          expected_total: quote.total,
+          expected_delivery_fee: shop.delivery_fee,
+        };
+        const signature = JSON.stringify(input);
+        if (cardCheckoutKey.current?.input !== signature)
+          cardCheckoutKey.current = {
+            input: signature,
+            key: crypto.randomUUID(),
+          };
+        const result = await storeRequest<{ checkout_id: string }>(
+          "/api/store/payments",
+          {
+            action: "create",
+            input: { ...input, checkout_key: cardCheckoutKey.current.key },
+          },
+        );
+        setActivePayment(result.checkout_id);
+        setGatewayPayment(null);
+        localStorage.setItem("rustic-pending-payment", result.checkout_id);
+        setPanel("payment");
+        return;
+      }
       if (!checkoutKey.current) checkoutKey.current = crypto.randomUUID();
       const result = await storeRequest<{ result: string }>(
         "/api/store/customer",
@@ -390,6 +448,10 @@ export function CustomerSite() {
     setGuestAddress(null);
     setAddressId("");
     setCart([]);
+    setActivePayment(null);
+    setGatewayPayment(null);
+    cardCheckoutKey.current = null;
+    localStorage.removeItem("rustic-pending-payment");
     setPanel(null);
     localStorage.removeItem("rustic-customer-address");
     pendingCheckout.current = false;
@@ -628,6 +690,10 @@ export function CustomerSite() {
           onDemo={() => setAuthId("demo")}
           onSignedIn={async () => {
             const next = await refreshCustomer();
+            if (paymentReturn.current && activePayment) {
+              setPanel("payment");
+              return;
+            }
             if (pendingNotification.current) {
               pendingNotification.current = false;
               setPanel("orders");
@@ -675,6 +741,12 @@ export function CustomerSite() {
                   {tr("Saved delivery addresses", "عناوين التوصيل")}
                   <span>{snapshot.addresses.length}</span>
                 </button>
+                {activePayment && (
+                  <button onClick={() => setPanel("payment")}>
+                    <ShoppingBag size={19} />
+                    {tr("Resume test payment", "متابعة الدفع التجريبي")}
+                  </button>
+                )}
                 <button onClick={() => void signOut()}>
                   <LogOut size={19} />
                   {tr("Sign out", "تسجيل الخروج")}
@@ -739,6 +811,47 @@ export function CustomerSite() {
           onClose={() => setPanel(null)}
           onCheckout={checkout}
         />
+      )}
+      {panel === "payment" && activePayment && (
+        <StoreDialog
+          title={tr("Test card checkout", "الدفع بالبطاقة التجريبية")}
+          onClose={() => setPanel(null)}
+        >
+          <CustomerPayment
+            checkoutId={activePayment}
+            gatewayId={gatewayPayment}
+            ar={ar}
+            onRetry={() => {
+              cardCheckoutKey.current = null;
+              setGatewayPayment(null);
+              setActivePayment(null);
+              localStorage.removeItem("rustic-pending-payment");
+              setPanel("cart");
+            }}
+            onOrder={(id) => {
+              void refreshCustomer()
+                .then(() => {
+                  setCart([]);
+                  checkoutKey.current = "";
+                  cardCheckoutKey.current = null;
+                  setActivePayment(null);
+                  setGatewayPayment(null);
+                  paymentReturn.current = false;
+                  localStorage.removeItem("rustic-pending-payment");
+                  pendingCheckout.current = false;
+                  setActiveOrder(id);
+                  setPanel("orders");
+                  setNotice(
+                    tr(
+                      "Test payment confirmed. Your TEST order was sent to the branch.",
+                      "تم تأكيد الدفع التجريبي وإرسال طلبك التجريبي للفرع.",
+                    ),
+                  );
+                })
+                .catch((e) => setError(e.message));
+            }}
+          />
+        </StoreDialog>
       )}
       {panel === "orders" && (
         <StoreDialog
@@ -1683,9 +1796,22 @@ function CartDialog({
   profileReady: boolean;
   onAddress: () => void;
   onClose: () => void;
-  onCheckout: (notes: string) => Promise<void>;
+  onCheckout: (notes: string, payment: "cash" | "card") => Promise<void>;
 }) {
   const [notes, setNotes] = useState("");
+  const [payment, setPayment] = useState<"cash" | "card">("cash");
+  const [cardEnabled, setCardEnabled] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    void storeRequest<{ enabled: boolean }>("/api/store/payments?config=1")
+      .then((data) => {
+        if (!disposed) setCardEnabled(data.enabled);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+    };
+  }, []);
   const tr = (en: string, a: string) => text(ar, en, a);
   return (
     <StoreDialog title={tr("Your order", "طلبك")} onClose={onClose}>
@@ -1831,10 +1957,63 @@ function CartDialog({
               </b>
             </div>
           </div>
-          <p className="store-payment">
-            <Check size={17} />
-            {tr("Cash on delivery", "الدفع نقداً عند الاستلام")}
-          </p>
+          <fieldset className="store-payment-choices">
+            <legend>
+              {tr("How would you like to pay?", "كيف تود الدفع؟")}
+            </legend>
+            <label>
+              <input
+                type="radio"
+                name="payment"
+                value="cash"
+                checked={payment === "cash"}
+                onChange={() => setPayment("cash")}
+              />
+              <span>
+                <strong>{tr("Cash on delivery", "نقداً عند الاستلام")}</strong>
+                <small>
+                  {tr(
+                    "Pay your driver when your food arrives.",
+                    "ادفع للسائق عند وصول طلبك.",
+                  )}
+                </small>
+              </span>
+            </label>
+            <label className={!cardEnabled ? "store-payment-unavailable" : ""}>
+              <input
+                type="radio"
+                name="payment"
+                value="card"
+                checked={payment === "card"}
+                disabled={!cardEnabled}
+                onChange={() => setPayment("card")}
+              />
+              <span>
+                <strong>
+                  {tr("Card payment · TEST", "الدفع بالبطاقة · تجريبي")}
+                </strong>
+                <small>
+                  {cardEnabled
+                    ? tr(
+                        "Mada, Visa & Mastercard · no real charge",
+                        "مدى، فيزا وماستركارد · بدون خصم حقيقي",
+                      )
+                    : tr(
+                        "Test payments are being configured.",
+                        "جارٍ إعداد الدفع التجريبي.",
+                      )}
+                </small>
+              </span>
+            </label>
+          </fieldset>
+          {payment === "card" && (
+            <p className="store-payment-test">
+              {tr(
+                "Test cards only. A successful payment sends a clearly labeled TEST order to your branch and driver. Do not order real food in test mode.",
+                "للبطاقات التجريبية فقط. عند النجاح، يُرسل طلب تجريبي واضح للفرع والسائق. لا تطلب طعاماً حقيقياً في الوضع التجريبي.",
+              )}
+            </p>
+          )}
           {!shop?.accepting_orders && (
             <p className="store-form-error">
               {tr(
@@ -1852,7 +2031,7 @@ function CartDialog({
               shop.delivery_fee === null ||
               !city
             }
-            onClick={() => void onCheckout(notes)}
+            onClick={() => void onCheckout(notes, payment)}
           >
             {busy ? <LoaderCircle size={19} className="spin" /> : null}
             {!authReady
@@ -1861,12 +2040,18 @@ function CartDialog({
                 ? tr("Complete your profile", "أكمل ملفك الشخصي")
                 : !address
                   ? tr("Add delivery location", "أضف موقع التوصيل")
-                  : tr("Place order", "إرسال الطلب")}
+                  : payment === "card"
+                    ? tr("Continue to test payment", "متابعة الدفع التجريبي")
+                    : tr("Place order", "إرسال الطلب")}
           </button>
           <p className="store-muted">
             {tr(
-              "Your order is sent to the restaurant for confirmation.",
-              "سيتم إرسال طلبك للمطعم للتأكيد.",
+              payment === "card"
+                ? "Your TEST order reaches the branch only after payment verification."
+                : "Your order is sent to the restaurant for confirmation.",
+              payment === "card"
+                ? "يصل الطلب التجريبي للفرع بعد التحقق من الدفع فقط."
+                : "سيتم إرسال طلبك للمطعم للتأكيد.",
             )}
           </p>
         </>
@@ -1935,6 +2120,14 @@ function CustomerOrderView({
           })}
         </small>
       </div>
+      {order.test_order && (
+        <div className="store-payment-test" role="note">
+          {tr(
+            "TEST ORDER · No real money was charged. This order is for testing the branch and driver flow only. No cash is due.",
+            "طلب تجريبي · لم يتم خصم أموال حقيقية. هذا الطلب لاختبار الفرع والسائق فقط. لا يوجد مبلغ نقدي مستحق.",
+          )}
+        </div>
+      )}
       {order.status !== "cancelled" && (
         <ol className="store-progress">
           {stage.labels.map((label, index) => (
@@ -2025,7 +2218,12 @@ function CustomerOrderView({
           <span>
             {order.status === "cancelled"
               ? tr("Order total · cancelled", "إجمالي الطلب · ملغي")
-              : tr("Total · cash on delivery", "الإجمالي · نقداً عند الاستلام")}
+              : order.payment === "prepaid"
+                ? tr("Total · paid online", "الإجمالي · مدفوع إلكترونياً")
+                : tr(
+                    "Total · cash on delivery",
+                    "الإجمالي · نقداً عند الاستلام",
+                  )}
           </span>
           <b>SAR {money(order.food_total + order.delivery_fee, true)}</b>
         </div>

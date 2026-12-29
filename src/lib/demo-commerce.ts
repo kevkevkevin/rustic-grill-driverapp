@@ -24,6 +24,8 @@ class DemoCommerce {
       orders: getDemoStore()
         .orders.filter((o) => o.customer_id === id)
         .map((o) => ({
+          payment: o.payment,
+          test_order: o.test_order,
           id: o.id,
           reference: o.reference,
           city: o.branch_id === cityBranch.madinah ? "madinah" : "makkah",

@@ -226,6 +226,19 @@
     transition: none;
   }
 }
+.driver-test-order {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #d9b369;
+  border-radius: 12px;
+  background: #fff2d9;
+  color: #674317;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.driver-test-order p {
+  margin: 5px 0 0;
+}
 
 .driver-location-dialog {
   position: fixed;

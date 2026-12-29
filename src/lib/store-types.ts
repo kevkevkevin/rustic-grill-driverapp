@@ -88,6 +88,8 @@ export type OrderItem = {
   image: string;
 };
 export type CustomerOrder = {
+  payment?: "cash" | "prepaid";
+  test_order?: boolean;
   restaurant_message?: string | null;
   id: string;
   reference: string;
