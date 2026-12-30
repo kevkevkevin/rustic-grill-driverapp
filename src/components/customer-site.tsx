@@ -23,6 +23,7 @@ import {
   LogOut,
   LogIn,
   Package,
+  Bell,
 } from "lucide-react";
 import { getBrowserClient, liveConfigured } from "@/lib/supabase";
 import { storeRequest } from "@/lib/store-client";
@@ -49,9 +50,11 @@ import { CustomerCityPicker } from "./customer-city-picker";
 import { CustomerPayment } from "./customer-payment";
 import { orderIdValid } from "@/lib/push";
 import {
-  PhoneNotifications,
+  PhoneNotificationSettings,
+  usePhoneNotifications,
   PhoneNotificationListener,
 } from "./phone-notifications";
+import { NotificationPrompt } from "./notification-prompt";
 import { stopPhoneNotifications } from "@/lib/phone-notifications";
 import {
   isMapPoint,
@@ -104,6 +107,13 @@ export function CustomerSite() {
     [cartLoaded, setCartLoaded] = useState(false);
   const [customizing, setCustomizing] = useState<string | null>(null);
   const [activePayment, setActivePayment] = useState<string | null>(null);
+  const [checkoutNotes, setCheckoutNotes] = useState("");
+  const [checkoutPayment, setCheckoutPayment] = useState<"cash" | "card">(
+    "cash",
+  );
+  const [notificationPrompt, setNotificationPrompt] = useState(false);
+  const notificationShown = useRef<string | null>(null);
+  const rememberedAddress = useRef("");
   const [gatewayPayment, setGatewayPayment] = useState<string | null>(null);
   const paymentReturn = useRef(false);
   const cardCheckoutKey = useRef<{ input: string; key: string } | null>(null);
@@ -284,6 +294,84 @@ export function CustomerSite() {
   const address = addresses.find((a) => a.id === addressId) || addresses[0];
   const picked = catalog?.items.find((i) => i.id === selected);
   const currentOrder = snapshot.orders.find((o) => o.id === activeOrder);
+  const notifications = usePhoneNotifications({
+    customer: true,
+    ar,
+    demo: !liveConfigured,
+    active: !!authId && !!snapshot.profile,
+    identityKey: authId || "",
+  });
+  useEffect(() => {
+    notificationShown.current = null;
+    setNotificationPrompt(false);
+  }, [authId]);
+  useEffect(() => {
+    if (!authId || !city || !snapshot.profile) return;
+    const key = `${authId}:${city}`;
+    if (rememberedAddress.current === key) return;
+    rememberedAddress.current = key;
+    try {
+      const saved = localStorage.getItem(`rustic-selected-address:${key}`);
+      if (snapshot.addresses.some((a) => a.city === city && a.id === saved))
+        setAddressId(saved!);
+    } catch {}
+  }, [authId, city, snapshot.profile, snapshot.addresses]);
+  useEffect(() => {
+    if (
+      !authId ||
+      !city ||
+      !addressId ||
+      !addresses.some((a) => a.id === addressId)
+    )
+      return;
+    try {
+      localStorage.setItem(
+        `rustic-selected-address:${authId}:${city}`,
+        addressId,
+      );
+    } catch {}
+  }, [authId, city, addressId, snapshot.addresses]);
+  useEffect(() => {
+    if (
+      panel !== "orders" ||
+      !currentOrder ||
+      !authId ||
+      snapshot.profile?.id !== authId ||
+      !notifications.loaded ||
+      notifications.demo ||
+      notifications.enabled ||
+      notificationShown.current === authId
+    )
+      return;
+    notificationShown.current = authId;
+    try {
+      if (
+        Date.now() -
+          Number(
+            localStorage.getItem(`rustic-order-alert-prompt:${authId}`) || 0,
+          ) <
+        7 * 86400000
+      )
+        return;
+    } catch {}
+    setNotificationPrompt(true);
+  }, [
+    panel,
+    currentOrder?.id,
+    authId,
+    notifications.loaded,
+    notifications.enabled,
+    notifications.demo,
+  ]);
+  const dismissNotificationPrompt = () => {
+    setNotificationPrompt(false);
+    try {
+      localStorage.setItem(
+        `rustic-order-alert-prompt:${authId}`,
+        String(Date.now()),
+      );
+    } catch {}
+  };
   const count = cart.reduce((s, l) => s + l.quantity, 0);
   const shop = catalog?.shops.find((s) => s.city === city);
   let quote: ReturnType<typeof quoteCart> | null = null,
@@ -422,6 +510,8 @@ export function CustomerSite() {
       );
       await refreshCustomer();
       setCart([]);
+      setCheckoutNotes("");
+      setCheckoutPayment("cash");
       checkoutKey.current = "";
       setActiveOrder(result.result);
       setPanel("orders");
@@ -448,6 +538,11 @@ export function CustomerSite() {
     setGuestAddress(null);
     setAddressId("");
     setCart([]);
+    setCheckoutNotes("");
+    setCheckoutPayment("cash");
+    setNotificationPrompt(false);
+    rememberedAddress.current = "";
+    notificationShown.current = null;
     setActivePayment(null);
     setGatewayPayment(null);
     cardCheckoutKey.current = null;
@@ -753,7 +848,12 @@ export function CustomerSite() {
                 </button>
               </div>
               {snapshot.profile && (
-                <PhoneNotifications customer demo={!liveConfigured} ar={ar} />
+                <PhoneNotificationSettings
+                  controller={notifications}
+                  customer
+                  ar={ar}
+                  compact
+                />
               )}
             </>
           ) : (
@@ -785,7 +885,7 @@ export function CustomerSite() {
             checkoutKey.current = "";
             setPanel(pendingCheckout.current ? "cart" : null);
           }}
-          onClose={() => setPanel(null)}
+          onClose={() => setPanel(pendingCheckout.current ? "cart" : null)}
         />
       )}
       {panel === "cart" && (
@@ -807,8 +907,18 @@ export function CustomerSite() {
           }
           profileReady={!!snapshot.profile}
           authReady={!!authId}
-          onAddress={() => setPanel("address")}
-          onClose={() => setPanel(null)}
+          notes={checkoutNotes}
+          setNotes={setCheckoutNotes}
+          payment={checkoutPayment}
+          setPayment={setCheckoutPayment}
+          onAddress={() => {
+            pendingCheckout.current = true;
+            setPanel("address");
+          }}
+          onClose={() => {
+            pendingCheckout.current = false;
+            setPanel(null);
+          }}
           onCheckout={checkout}
         />
       )}
@@ -832,6 +942,8 @@ export function CustomerSite() {
               void refreshCustomer()
                 .then(() => {
                   setCart([]);
+                  setCheckoutNotes("");
+                  setCheckoutPayment("cash");
                   checkoutKey.current = "";
                   cardCheckoutKey.current = null;
                   setActivePayment(null);
@@ -903,9 +1015,28 @@ export function CustomerSite() {
             </div>
           )}
           {authId && snapshot.profile && (
-            <PhoneNotifications customer demo={!liveConfigured} ar={ar} />
+            <button
+              className="store-alert-row"
+              onClick={() => setNotificationPrompt(true)}
+            >
+              <Bell size={18} />
+              <span>{tr("Order notifications", "إشعارات الطلب")}</span>
+              <small>
+                {tr(
+                  notifications.enabled ? "On" : "Enable",
+                  notifications.enabled ? "مفعلة" : "تفعيل",
+                )}
+              </small>
+            </button>
           )}
         </StoreDialog>
+      )}
+      {notificationPrompt && authId && snapshot.profile && (
+        <NotificationPrompt
+          controller={notifications}
+          ar={ar}
+          onClose={dismissNotificationPrompt}
+        />
       )}
     </div>
   );
@@ -937,10 +1068,14 @@ function StoreDialog({
   title,
   onClose,
   children,
+  footer,
+  className = "",
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  footer?: ReactNode;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -949,7 +1084,7 @@ function StoreDialog({
   return (
     <dialog
       ref={ref}
-      className="store-dialog"
+      className={`store-dialog ${className}`}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
@@ -963,6 +1098,7 @@ function StoreDialog({
         </button>
       </div>
       <div className="store-dialog-body">{children}</div>
+      {footer}
     </dialog>
   );
 }
@@ -1184,6 +1320,7 @@ function AddressDialog({
     [results, setResults] = useState<AddressResult[]>([]),
     [searching, setSearching] = useState(false),
     [localError, setLocalError] = useState("");
+  const [editing, setEditing] = useState(addresses.length === 0);
   const [pinLookup, setPinLookup] = useState<{
       point: MapPoint;
       overwrite: boolean;
@@ -1280,6 +1417,7 @@ function AddressDialog({
     setPinLookup({ point, overwrite: false });
   };
   const editSavedAddress = (address: CustomerAddress) => {
+    setEditing(true);
     setPinLookup(null);
     setResolvingPin(false);
     setPinMessage("");
@@ -1340,12 +1478,14 @@ function AddressDialog({
     <StoreDialog
       title={tr("Delivery location", "موقع التوصيل") + " · " + cityName(city)}
       onClose={onClose}
+      className="store-address-dialog"
     >
-      {addresses.length > 0 && (
+      {addresses.length > 0 && !editing && (
         <div className="store-saved-addresses">
           <button
             className="store-text-button"
             onClick={() => {
+              setEditing(true);
               setPinLookup(null);
               setResolvingPin(false);
               setPinMessage("");
@@ -1383,213 +1523,238 @@ function AddressDialog({
           ))}
         </div>
       )}
-      <ErrorText error={error || localError} />
-      <div className="store-address-search">
-        <input
-          aria-label={tr("Search delivery address", "ابحث عن عنوان التوصيل")}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              void search();
-            }
-          }}
-          placeholder={tr(
-            "Search a street or full address",
-            "ابحث عن شارع أو عنوان كامل",
-          )}
-        />
-        <button
-          className="store-secondary"
-          disabled={searching || query.trim().length < 3}
-          onClick={() => void search()}
-        >
-          {searching ? (
-            <LoaderCircle size={18} className="spin" />
-          ) : (
-            tr("Search", "بحث")
-          )}
+      {editing && addresses.length > 0 && (
+        <button className="store-text-button" onClick={() => setEditing(false)}>
+          {tr("← Saved places", "العناوين المحفوظة ←")}
         </button>
-      </div>
-      {!!results.length && (
-        <div className="store-address-results">
-          {results.map((result, i) => (
-            <button
-              key={i}
-              onClick={() => {
-                setPinLookup(null);
-                setResolvingPin(false);
-                setPinMessage("");
-                manuallyEdited.current = { address: false, district: false };
-                addressEdits.current++;
-                districtEdits.current++;
-                setDraft((d) => ({
-                  ...d,
-                  address: result.address,
-                  district: result.district || cityName(city),
-                  latitude: result.latitude,
-                  longitude: result.longitude,
-                }));
-                setResults([]);
-              }}
-            >
-              {result.address}
-            </button>
-          ))}
-        </div>
       )}
-      <button
-        className="store-text-button"
-        disabled={searching}
-        onClick={useLocation}
-      >
-        <LocateFixed size={16} />
-        {tr("Use my current location", "استخدم موقعي الحالي")}
-      </button>
-      <p className="store-muted">
-        {tr(
-          "Allow location to place your delivery pin. You can also choose a pin manually; we do not track your location continuously.",
-          "اسمح بالموقع لتحديد نقطة التوصيل، أو اختر النقطة يدوياً. لا نتتبع موقعك بشكل مستمر.",
-        )}
-      </p>
-      <DeliveryMap
-        pickup={pickup}
-        destination={point}
-        onPick={pickPoint}
-        label={tr("Choose delivery pin", "حدد موقع التوصيل")}
-      />
-      <button
-        className="store-text-button"
-        disabled={!point || resolvingPin}
-        onClick={() => {
-          if (point)
-            setPinLookup({
-              point: { latitude: point.latitude!, longitude: point.longitude! },
-              overwrite: true,
-            });
-        }}
-      >
-        {resolvingPin ? (
-          <LoaderCircle size={16} className="spin" />
-        ) : (
-          <MapPin size={16} />
-        )}
-        {tr(
-          resolvingPin ? "Looking up your pin…" : "Fill address from pin",
-          resolvingPin
-            ? "جارٍ البحث عن عنوان النقطة…"
-            : "تعبئة العنوان من النقطة",
-        )}
-      </button>
-      {pinMessage && (
-        <p className="store-muted" role="status">
-          {pinMessage}
-        </p>
-      )}
-      <p className="store-muted">
-        {tr(
-          "Tap the map or drag the pin to your entrance, then add the complete address below.",
-          "اضغط على الخريطة أو اسحب النقطة إلى المدخل، ثم أدخل العنوان الكامل أدناه.",
-        )}
-      </p>
-      <form
-        className="store-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!point) {
-            setLocalError(
-              tr(
-                "Confirm your delivery pin on the map.",
-                "حدد نقطة التوصيل على الخريطة.",
-              ),
-            );
-            return;
-          }
-          void onSave({ ...draft, city });
-        }}
-      >
-        <fieldset className="store-place-types">
-          <legend>{tr("Save this place as", "احفظ هذا المكان باسم")}</legend>
-          {[
-            ["Home", "المنزل"],
-            ["Work", "العمل"],
-            ["Hangout", "مكان تجمع"],
-            ["Other", "آخر"],
-          ].map(([value, arabic]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={draft.label === value}
-              onClick={() =>
-                setDraft((current) => ({ ...current, label: value }))
-              }
-            >
-              {tr(value, arabic)}
-            </button>
-          ))}
-        </fieldset>
-        <div className="store-two-columns">
-          <label>
-            {tr("Address label", "اسم العنوان")}
+      {editing && (
+        <>
+          <ErrorText error={error || localError} />
+          <div className="store-address-search">
             <input
-              value={draft.label || ""}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, label: e.target.value }))
-              }
-              required
-              maxLength={60}
-            />
-          </label>
-          <label>
-            {tr("District", "الحي")}
-            <input
-              value={draft.district || ""}
-              onChange={(e) => {
-                districtEdits.current++;
-                manuallyEdited.current.district = true;
-                setDraft((d) => ({ ...d, district: e.target.value }));
+              aria-label={tr(
+                "Search delivery address",
+                "ابحث عن عنوان التوصيل",
+              )}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void search();
+                }
               }}
-              required
-              maxLength={100}
+              placeholder={tr(
+                "Search a street or full address",
+                "ابحث عن شارع أو عنوان كامل",
+              )}
             />
-          </label>
-        </div>
-        <label>
-          {tr("Full address", "العنوان الكامل")}
-          <textarea
-            required
-            minLength={5}
-            maxLength={500}
-            value={draft.address || ""}
-            onChange={(e) => {
-              addressEdits.current++;
-              manuallyEdited.current.address = true;
-              setDraft((d) => ({ ...d, address: e.target.value }));
+            <button
+              className="store-secondary"
+              disabled={searching || query.trim().length < 3}
+              onClick={() => void search()}
+            >
+              {searching ? (
+                <LoaderCircle size={18} className="spin" />
+              ) : (
+                tr("Search", "بحث")
+              )}
+            </button>
+          </div>
+          {!!results.length && (
+            <div className="store-address-results">
+              {results.map((result, i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    setPinLookup(null);
+                    setResolvingPin(false);
+                    setPinMessage("");
+                    manuallyEdited.current = {
+                      address: false,
+                      district: false,
+                    };
+                    addressEdits.current++;
+                    districtEdits.current++;
+                    setDraft((d) => ({
+                      ...d,
+                      address: result.address,
+                      district: result.district || cityName(city),
+                      latitude: result.latitude,
+                      longitude: result.longitude,
+                    }));
+                    setResults([]);
+                  }}
+                >
+                  {result.address}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            className="store-text-button"
+            disabled={searching}
+            onClick={useLocation}
+          >
+            <LocateFixed size={16} />
+            {tr("Use my current location", "استخدم موقعي الحالي")}
+          </button>
+          <p className="store-muted">
+            {tr(
+              "Search or drop a pin at your entrance. Location access is optional.",
+              "ابحث أو حدد نقطة عند المدخل. السماح بالموقع اختياري.",
+            )}
+          </p>
+          <DeliveryMap
+            pickup={pickup}
+            destination={point}
+            onPick={pickPoint}
+            label={tr("Choose delivery pin", "حدد موقع التوصيل")}
+          />
+          <button
+            className="store-text-button"
+            disabled={!point || resolvingPin}
+            onClick={() => {
+              if (point)
+                setPinLookup({
+                  point: {
+                    latitude: point.latitude!,
+                    longitude: point.longitude!,
+                  },
+                  overwrite: true,
+                });
             }}
-            autoComplete="street-address"
-          />
-        </label>
-        <label>
-          {tr(
-            "Building, floor and delivery instructions",
-            "المبنى والطابق وتعليمات التوصيل",
+          >
+            {resolvingPin ? (
+              <LoaderCircle size={16} className="spin" />
+            ) : (
+              <MapPin size={16} />
+            )}
+            {tr(
+              resolvingPin ? "Looking up your pin…" : "Fill address from pin",
+              resolvingPin
+                ? "جارٍ البحث عن عنوان النقطة…"
+                : "تعبئة العنوان من النقطة",
+            )}
+          </button>
+          {pinMessage && (
+            <p className="store-muted" role="status">
+              {pinMessage}
+            </p>
           )}
-          <textarea
-            value={draft.notes || ""}
-            maxLength={1000}
-            onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
-          />
-        </label>
-        <button className="store-primary" disabled={busy || !point}>
-          {busy ? (
-            <LoaderCircle size={18} className="spin" />
-          ) : (
-            <Check size={18} />
-          )}{" "}
-          {tr("Confirm delivery location", "تأكيد موقع التوصيل")}
-        </button>
-      </form>
+          <form
+            className="store-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!point) {
+                setLocalError(
+                  tr(
+                    "Confirm your delivery pin on the map.",
+                    "حدد نقطة التوصيل على الخريطة.",
+                  ),
+                );
+                return;
+              }
+              void onSave({ ...draft, city });
+            }}
+          >
+            <fieldset className="store-place-types">
+              <legend>
+                {tr("Save this place as", "احفظ هذا المكان باسم")}
+              </legend>
+              {[
+                ["Home", "المنزل"],
+                ["Work", "العمل"],
+                ["Hangout", "مكان تجمع"],
+                ["Other", "آخر"],
+              ].map(([value, arabic]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={draft.label === value}
+                  onClick={() =>
+                    setDraft((current) => ({ ...current, label: value }))
+                  }
+                >
+                  {tr(value, arabic)}
+                </button>
+              ))}
+            </fieldset>
+            <div className="store-two-columns">
+              {!["Home", "Work", "Hangout"].includes(draft.label || "") && (
+                <label>
+                  {tr("Address label", "اسم العنوان")}
+                  <input
+                    value={draft.label || ""}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, label: e.target.value }))
+                    }
+                    required
+                    maxLength={60}
+                  />
+                </label>
+              )}
+              <label>
+                {tr("District", "الحي")}
+                <input
+                  value={draft.district || ""}
+                  onChange={(e) => {
+                    districtEdits.current++;
+                    manuallyEdited.current.district = true;
+                    setDraft((d) => ({ ...d, district: e.target.value }));
+                  }}
+                  required
+                  maxLength={100}
+                />
+              </label>
+            </div>
+            <label>
+              {tr("Full address", "العنوان الكامل")}
+              <textarea
+                required
+                minLength={5}
+                maxLength={500}
+                value={draft.address || ""}
+                onChange={(e) => {
+                  addressEdits.current++;
+                  manuallyEdited.current.address = true;
+                  setDraft((d) => ({ ...d, address: e.target.value }));
+                }}
+                autoComplete="street-address"
+              />
+            </label>
+            <details className="store-disclosure">
+              <summary>
+                {tr("Building & delivery notes", "المبنى وملاحظات التوصيل")}
+                <small>{tr("Optional", "اختياري")}</small>
+                <ChevronDown size={16} />
+              </summary>
+              <label>
+                {tr(
+                  "Building, floor and delivery instructions",
+                  "المبنى والطابق وتعليمات التوصيل",
+                )}
+                <textarea
+                  value={draft.notes || ""}
+                  maxLength={1000}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, notes: e.target.value }))
+                  }
+                />
+              </label>
+            </details>
+            <button className="store-primary" disabled={busy || !point}>
+              {busy ? (
+                <LoaderCircle size={18} className="spin" />
+              ) : (
+                <Check size={18} />
+              )}{" "}
+              {tr("Confirm delivery location", "تأكيد موقع التوصيل")}
+            </button>
+          </form>
+        </>
+      )}
     </StoreDialog>
   );
 }
@@ -1777,6 +1942,10 @@ function CartDialog({
   address,
   authReady,
   profileReady,
+  notes,
+  setNotes,
+  payment,
+  setPayment,
   onAddress,
   onClose,
   onCheckout,
@@ -1794,13 +1963,16 @@ function CartDialog({
   address: Partial<CustomerAddress> | null;
   authReady: boolean;
   profileReady: boolean;
+  notes: string;
+  setNotes: (notes: string) => void;
+  payment: "cash" | "card";
+  setPayment: (payment: "cash" | "card") => void;
   onAddress: () => void;
   onClose: () => void;
   onCheckout: (notes: string, payment: "cash" | "card") => Promise<void>;
 }) {
-  const [notes, setNotes] = useState("");
-  const [payment, setPayment] = useState<"cash" | "card">("cash");
   const [cardEnabled, setCardEnabled] = useState(false);
+  const [cardLoaded, setCardLoaded] = useState(false);
   useEffect(() => {
     let disposed = false;
     // Availability is public and must not wait on a Supabase session lock.
@@ -1815,14 +1987,67 @@ function CartDialog({
       .then((data) => {
         if (!disposed) setCardEnabled(data.enabled);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!disposed) setCardLoaded(true);
+      });
     return () => {
       disposed = true;
     };
   }, []);
   const tr = (en: string, a: string) => text(ar, en, a);
+  const total =
+    quote && shop?.delivery_fee !== null && shop?.delivery_fee !== undefined
+      ? money(quote.total + shop.delivery_fee, true)
+      : null;
+  const footer = cart.length ? (
+    <div className="store-checkout-footer">
+      <div className="store-checkout-total">
+        <small>{tr("Total", "الإجمالي")}</small>
+        <strong>{total ? "SAR " + total : "—"}</strong>
+      </div>
+      <button
+        className="store-primary store-full"
+        disabled={
+          busy ||
+          (payment === "card" && !cardEnabled) ||
+          !!cartError ||
+          !shop?.accepting_orders ||
+          shop.delivery_fee === null ||
+          !city
+        }
+        onClick={() => void onCheckout(notes, payment)}
+      >
+        {busy ? <LoaderCircle size={19} className="spin" /> : null}
+        {!authReady
+          ? tr("Sign in to order", "سجل الدخول للطلب")
+          : !profileReady
+            ? tr("Complete your profile", "أكمل ملفك الشخصي")
+            : !address
+              ? tr("Add delivery location", "أضف موقع التوصيل")
+              : payment === "card"
+                ? tr("Continue to test payment", "متابعة الدفع التجريبي")
+                : tr("Place order", "إرسال الطلب")}
+      </button>
+      <small className="store-checkout-caption">
+        {tr(
+          payment === "card"
+            ? "TEST payment · no real charge"
+            : "Your restaurant confirms the order.",
+          payment === "card"
+            ? "دفع تجريبي · بدون خصم حقيقي"
+            : "سيؤكد المطعم طلبك.",
+        )}
+      </small>
+    </div>
+  ) : null;
   return (
-    <StoreDialog title={tr("Your order", "طلبك")} onClose={onClose}>
+    <StoreDialog
+      title={tr("Your order", "طلبك")}
+      onClose={onClose}
+      className="store-checkout-dialog"
+      footer={footer}
+    >
       <ErrorText error={error || cartError} />
       {!cart.length ? (
         <div className="store-empty">
@@ -1840,6 +2065,22 @@ function CartDialog({
         </div>
       ) : (
         <>
+          <button className="store-delivery-card" onClick={onAddress}>
+            <MapPin size={22} />
+            <span>
+              <b>
+                {city ? cityName(city) : tr("Choose your city", "اختر مدينتك")}
+              </b>
+              <small>
+                {address?.address ||
+                  tr(
+                    "Add your delivery address and pin",
+                    "أضف عنوانك ونقطة التوصيل",
+                  )}
+              </small>
+            </span>
+            <span>{tr("Change", "تغيير")}</span>
+          </button>
           <div className="store-cart-lines">
             {cart.map((line, n) => {
               const item = catalog?.items.find((i) => i.id === line.item_id);
@@ -1913,62 +2154,63 @@ function CartDialog({
               );
             })}
           </div>
-          <button className="store-delivery-card" onClick={onAddress}>
-            <MapPin size={22} />
-            <span>
-              <b>
-                {city ? cityName(city) : tr("Choose your city", "اختر مدينتك")}
-              </b>
-              <small>
-                {address?.address ||
-                  tr(
-                    "Add your delivery address and pin",
-                    "أضف عنوانك ونقطة التوصيل",
-                  )}
-              </small>
-            </span>
-            <span>{tr("Change", "تغيير")}</span>
-          </button>
-          <label className="store-label">
-            {tr("Order instructions", "تعليمات الطلب")}
-            <textarea
-              value={notes}
-              maxLength={1000}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={tr(
-                "Anything the restaurant should know?",
-                "هل توجد ملاحظات للمطعم؟",
+
+          <details className="store-disclosure store-order-note">
+            <summary>
+              {tr(
+                notes ? "Order note added" : "Add an order note",
+                notes ? "تمت إضافة ملاحظة" : "أضف ملاحظة للطلب",
               )}
-            />
-          </label>
-          <div className="store-totals">
-            <div>
-              <span>{tr("Food & extras", "الطعام والإضافات")}</span>
-              <b>{quote ? "SAR " + money(quote.total, true) : "—"}</b>
+              <small>{tr("Optional", "اختياري")}</small>
+              <ChevronDown size={16} />
+            </summary>
+            <label className="store-label">
+              {tr("Order instructions", "تعليمات الطلب")}
+              <textarea
+                value={notes}
+                maxLength={1000}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={tr(
+                  "Anything the restaurant should know?",
+                  "هل توجد ملاحظات للمطعم؟",
+                )}
+              />
+            </label>
+          </details>
+          <details className="store-disclosure store-price-details">
+            <summary>
+              {tr("Price details", "تفاصيل السعر")}
+              <small>{tr("Food + delivery", "الطعام + التوصيل")}</small>
+              <ChevronDown size={16} />
+            </summary>
+            <div className="store-totals">
+              <div>
+                <span>{tr("Food & extras", "الطعام والإضافات")}</span>
+                <b>{quote ? "SAR " + money(quote.total, true) : "—"}</b>
+              </div>
+              <div>
+                <span>{tr("Delivery", "التوصيل")}</span>
+                <b>
+                  {shop?.delivery_fee !== null &&
+                  shop?.delivery_fee !== undefined
+                    ? "SAR " + money(shop.delivery_fee, true)
+                    : tr("Not set yet", "لم تحدد بعد")}
+                </b>
+              </div>
+              <div className="store-grand-total">
+                <span>{tr("Total", "الإجمالي")}</span>
+                <b>
+                  {quote &&
+                  shop?.delivery_fee !== null &&
+                  shop?.delivery_fee !== undefined
+                    ? "SAR " + money(quote.total + shop.delivery_fee, true)
+                    : "—"}
+                </b>
+              </div>
             </div>
-            <div>
-              <span>{tr("Delivery", "التوصيل")}</span>
-              <b>
-                {shop?.delivery_fee !== null && shop?.delivery_fee !== undefined
-                  ? "SAR " + money(shop.delivery_fee, true)
-                  : tr("Not set yet", "لم تحدد بعد")}
-              </b>
-            </div>
-            <div className="store-grand-total">
-              <span>{tr("Total", "الإجمالي")}</span>
-              <b>
-                {quote &&
-                shop?.delivery_fee !== null &&
-                shop?.delivery_fee !== undefined
-                  ? "SAR " + money(quote.total + shop.delivery_fee, true)
-                  : "—"}
-              </b>
-            </div>
-          </div>
+          </details>
           <fieldset className="store-payment-choices">
-            <legend>
-              {tr("How would you like to pay?", "كيف تود الدفع؟")}
-            </legend>
+            <legend>{tr("Payment", "الدفع")}</legend>
             <label>
               <input
                 type="radio"
@@ -1979,12 +2221,7 @@ function CartDialog({
               />
               <span>
                 <strong>{tr("Cash on delivery", "نقداً عند الاستلام")}</strong>
-                <small>
-                  {tr(
-                    "Pay your driver when your food arrives.",
-                    "ادفع للسائق عند وصول طلبك.",
-                  )}
-                </small>
+                <small>{tr("Pay on arrival", "ادفع عند الاستلام")}</small>
               </span>
             </label>
             <label className={!cardEnabled ? "store-payment-unavailable" : ""}>
@@ -2001,15 +2238,14 @@ function CartDialog({
                   {tr("Card payment · TEST", "الدفع بالبطاقة · تجريبي")}
                 </strong>
                 <small>
-                  {cardEnabled
-                    ? tr(
-                        "Mada, Visa & Mastercard · no real charge",
-                        "مدى، فيزا وماستركارد · بدون خصم حقيقي",
-                      )
-                    : tr(
-                        "Test payments are being configured.",
-                        "جارٍ إعداد الدفع التجريبي.",
-                      )}
+                  {!cardLoaded
+                    ? tr("Checking availability…", "جارٍ التحقق…")
+                    : cardEnabled
+                      ? tr("Mada · Visa · Mastercard", "مدى · فيزا · ماستركارد")
+                      : tr(
+                          "Test payments are being configured.",
+                          "جارٍ إعداد الدفع التجريبي.",
+                        )}
                 </small>
               </span>
             </label>
@@ -2017,8 +2253,8 @@ function CartDialog({
           {payment === "card" && (
             <p className="store-payment-test">
               {tr(
-                "Test cards only. A successful payment sends a clearly labeled TEST order to your branch and driver. Do not order real food in test mode.",
-                "للبطاقات التجريبية فقط. عند النجاح، يُرسل طلب تجريبي واضح للفرع والسائق. لا تطلب طعاماً حقيقياً في الوضع التجريبي.",
+                "Test cards only. No real charge; your branch receives a TEST order.",
+                "بطاقات تجريبية فقط. بدون خصم حقيقي، ويصل للفرع طلب تجريبي.",
               )}
             </p>
           )}
@@ -2030,38 +2266,6 @@ function CartDialog({
               )}
             </p>
           )}
-          <button
-            className="store-primary store-full"
-            disabled={
-              busy ||
-              !!cartError ||
-              !shop?.accepting_orders ||
-              shop.delivery_fee === null ||
-              !city
-            }
-            onClick={() => void onCheckout(notes, payment)}
-          >
-            {busy ? <LoaderCircle size={19} className="spin" /> : null}
-            {!authReady
-              ? tr("Sign in to order", "سجل الدخول للطلب")
-              : !profileReady
-                ? tr("Complete your profile", "أكمل ملفك الشخصي")
-                : !address
-                  ? tr("Add delivery location", "أضف موقع التوصيل")
-                  : payment === "card"
-                    ? tr("Continue to test payment", "متابعة الدفع التجريبي")
-                    : tr("Place order", "إرسال الطلب")}
-          </button>
-          <p className="store-muted">
-            {tr(
-              payment === "card"
-                ? "Your TEST order reaches the branch only after payment verification."
-                : "Your order is sent to the restaurant for confirmation.",
-              payment === "card"
-                ? "يصل الطلب التجريبي للفرع بعد التحقق من الدفع فقط."
-                : "سيتم إرسال طلبك للمطعم للتأكيد.",
-            )}
-          </p>
         </>
       )}
     </StoreDialog>
@@ -2137,26 +2341,52 @@ function CustomerOrderView({
         </div>
       )}
       {order.status !== "cancelled" && (
-        <ol className="store-progress">
-          {stage.labels.map((label, index) => (
-            <li
-              key={label}
-              className={
-                index < stage.index
-                  ? "done"
-                  : index === stage.index
-                    ? "current"
-                    : ""
-              }
-              aria-current={index === stage.index ? "step" : undefined}
-            >
-              <span>
-                {index < stage.index ? <Check size={15} /> : index + 1}
-              </span>
-              <strong>{label}</strong>
-            </li>
-          ))}
-        </ol>
+        <>
+          <div
+            className="store-stage-track"
+            role="progressbar"
+            aria-label={tr("Order progress", "تقدم الطلب")}
+            aria-valuemin={0}
+            aria-valuemax={6}
+            aria-valuenow={stage.index}
+            aria-valuetext={stage.label}
+          >
+            {stage.labels.map((label, index) => (
+              <span
+                key={label}
+                className={index <= stage.index ? "complete" : ""}
+                aria-hidden="true"
+              />
+            ))}
+          </div>
+          <details className="store-disclosure store-tracking-steps">
+            <summary>
+              {tr("Delivery steps", "مراحل التوصيل")}
+              <small>{stage.index + 1} / 7</small>
+              <ChevronDown size={16} />
+            </summary>
+            <ol className="store-progress">
+              {stage.labels.map((label, index) => (
+                <li
+                  key={label}
+                  className={
+                    index < stage.index
+                      ? "done"
+                      : index === stage.index
+                        ? "current"
+                        : ""
+                  }
+                  aria-current={index === stage.index ? "step" : undefined}
+                >
+                  <span>
+                    {index < stage.index ? <Check size={15} /> : index + 1}
+                  </span>
+                  <strong>{label}</strong>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </>
       )}
       {order.status === "cancelled" && order.restaurant_message && (
         <div className="store-restaurant-message" role="status">
@@ -2191,51 +2421,62 @@ function CustomerOrderView({
       {!["draft", "cancelled", "delivered"].includes(order.status) && (
         <CustomerDeliveryMap order={order} ar={ar} />
       )}
-      <div className="store-receipt-items">
-        {order.items.map((item, n) => (
-          <div key={n}>
-            <span>
-              <b>
-                {item.quantity} × {ar ? item.name_ar : item.name}
-              </b>
-              <small>
-                {item.options.map((o) => (ar ? o.ar : o.en)).join(" · ")}
-              </small>
-            </span>
-            <strong>SAR {money(item.unit_price * item.quantity, true)}</strong>
-          </div>
-        ))}
-      </div>
-      <div className="store-delivery-card">
-        <MapPin size={19} />
-        <span>
-          {order.details.address}
-          <small>{order.details.notes}</small>
-        </span>
-      </div>
-      <div className="store-totals">
-        <div>
-          <span>{tr("Food", "الطعام")}</span>
-          <b>SAR {money(order.food_total, true)}</b>
+      <details className="store-disclosure store-receipt-details">
+        <summary>
+          {tr("Order details", "تفاصيل الطلب")}
+          <small>
+            SAR {money(order.food_total + order.delivery_fee, true)}
+          </small>
+          <ChevronDown size={16} />
+        </summary>
+        <div className="store-receipt-items">
+          {order.items.map((item, n) => (
+            <div key={n}>
+              <span>
+                <b>
+                  {item.quantity} × {ar ? item.name_ar : item.name}
+                </b>
+                <small>
+                  {item.options.map((o) => (ar ? o.ar : o.en)).join(" · ")}
+                </small>
+              </span>
+              <strong>
+                SAR {money(item.unit_price * item.quantity, true)}
+              </strong>
+            </div>
+          ))}
         </div>
-        <div>
-          <span>{tr("Delivery", "التوصيل")}</span>
-          <b>SAR {money(order.delivery_fee, true)}</b>
-        </div>
-        <div className="store-grand-total">
+        <div className="store-delivery-card">
+          <MapPin size={19} />
           <span>
-            {order.status === "cancelled"
-              ? tr("Order total · cancelled", "إجمالي الطلب · ملغي")
-              : order.payment === "prepaid"
-                ? tr("Total · paid online", "الإجمالي · مدفوع إلكترونياً")
-                : tr(
-                    "Total · cash on delivery",
-                    "الإجمالي · نقداً عند الاستلام",
-                  )}
+            {order.details.address}
+            <small>{order.details.notes}</small>
           </span>
-          <b>SAR {money(order.food_total + order.delivery_fee, true)}</b>
         </div>
-      </div>
+        <div className="store-totals">
+          <div>
+            <span>{tr("Food", "الطعام")}</span>
+            <b>SAR {money(order.food_total, true)}</b>
+          </div>
+          <div>
+            <span>{tr("Delivery", "التوصيل")}</span>
+            <b>SAR {money(order.delivery_fee, true)}</b>
+          </div>
+          <div className="store-grand-total">
+            <span>
+              {order.status === "cancelled"
+                ? tr("Order total · cancelled", "إجمالي الطلب · ملغي")
+                : order.payment === "prepaid"
+                  ? tr("Total · paid online", "الإجمالي · مدفوع إلكترونياً")
+                  : tr(
+                      "Total · cash on delivery",
+                      "الإجمالي · نقداً عند الاستلام",
+                    )}
+            </span>
+            <b>SAR {money(order.food_total + order.delivery_fee, true)}</b>
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

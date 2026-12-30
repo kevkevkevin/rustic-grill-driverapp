@@ -8,6 +8,25 @@ export async function phoneRegistration() {
     updateViaCache: "none",
   });
 }
+export async function activePhoneRegistration(
+  registration: ServiceWorkerRegistration,
+) {
+  if (registration.active) return registration;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Phone alerts took too long to connect.")),
+          15000,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export async function stopPhoneNotifications(customer = false, all = true) {
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration("/");

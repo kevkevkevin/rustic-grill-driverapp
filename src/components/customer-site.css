@@ -31,6 +31,282 @@
 .store-app.store-ar {
   font-family: RusticTajawal, RusticJost, sans-serif;
 }
+
+/* Compact ordering sheets keep the checkout action outside the scrolling body. */
+.store-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(620px, calc(100vw - 24px));
+  max-width: none;
+}
+.store-dialog .store-dialog-head {
+  flex: 0 0 auto;
+  padding: 18px 20px;
+}
+.store-dialog .store-dialog-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.store-dialog .store-dialog-head button {
+  min-width: 44px;
+  height: 44px;
+}
+.store-dialog .store-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 18px 20px;
+  scroll-padding-block: 16px;
+}
+.store-checkout-footer {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(86px, auto) minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: center;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid #ddcdbd;
+  background: #fffaf3;
+}
+.store-checkout-total {
+  display: grid;
+  gap: 3px;
+}
+.store-checkout-total small {
+  color: #79594d;
+  font-size: 12px;
+}
+.store-checkout-total strong {
+  font-size: 21px;
+  white-space: nowrap;
+}
+.store-checkout-footer .store-primary {
+  margin: 0;
+  min-height: 50px;
+  font-size: 15px;
+  padding: 12px;
+}
+.store-checkout-caption {
+  grid-column: 2;
+  color: #79594d;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+.store-disclosure {
+  border-bottom: 1px solid #4d01011c;
+  margin: 0 0 8px;
+}
+.store-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+.store-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.store-disclosure > summary small {
+  margin-inline-start: auto;
+  color: #897267;
+  font-size: 12px;
+  font-weight: 400;
+}
+.store-disclosure > summary svg:last-child {
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.store-disclosure[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.store-disclosure > .store-label,
+.store-disclosure > label {
+  margin-block: 4px 14px;
+  display: grid;
+  gap: 8px;
+}
+.store-checkout-dialog .store-delivery-card {
+  margin: 0 0 18px;
+  padding: 12px;
+  gap: 10px;
+}
+.store-checkout-dialog .store-delivery-card > svg {
+  flex-shrink: 0;
+}
+.store-checkout-dialog .store-delivery-card small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.store-checkout-dialog .store-cart-lines {
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.store-checkout-dialog .store-cart-lines article {
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #4d01011c;
+}
+.store-checkout-dialog .store-cart-lines article > img {
+  width: 56px;
+  height: 60px;
+}
+.store-checkout-dialog .store-cart-lines h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.store-checkout-dialog .store-cart-lines p:empty {
+  display: none;
+}
+.store-checkout-dialog .store-cart-quantity {
+  margin-top: 6px;
+  gap: 10px;
+}
+.store-checkout-dialog .store-cart-quantity button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.store-checkout-dialog .store-cart-quantity .store-text-button {
+  min-width: 46px;
+}
+.store-checkout-dialog .store-payment-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 16px 0 10px;
+  gap: 10px;
+}
+.store-checkout-dialog .store-payment-choices legend {
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+.store-checkout-dialog .store-payment-choices label:has(> input[type="radio"]) {
+  padding: 12px 10px;
+  gap: 8px;
+  min-height: 82px;
+}
+.store-checkout-dialog .store-payment-choices strong {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.store-checkout-dialog .store-payment-choices small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.store-checkout-dialog .store-payment-test {
+  padding: 10px 12px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.store-price-details .store-totals {
+  margin-top: 0;
+  padding: 8px 0 14px;
+  border-top: 0;
+}
+.store-address-dialog .store-two-columns > label:only-child {
+  grid-column: 1 / -1;
+}
+.store-address-dialog .store-form {
+  gap: 12px;
+}
+.store-address-dialog .store-form > .store-primary {
+  position: sticky;
+  bottom: -1px;
+  min-height: 48px;
+  z-index: 10;
+}
+.store-dialog.store-address-dialog .rustic-map-canvas {
+  height: 200px;
+  min-height: 200px;
+}
+.store-address-dialog .store-muted {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-block: 8px 12px;
+}
+.store-stage-track {
+  display: flex;
+  gap: 5px;
+  margin: 16px 0 8px;
+}
+.store-stage-track span {
+  height: 5px;
+  flex: 1;
+  border-radius: 10px;
+  background: #ded1c2;
+}
+.store-stage-track span.complete {
+  background: #a31c20;
+}
+.store-order-detail .store-receipt-title {
+  margin: 8px 0 16px;
+  text-align: start;
+}
+.store-order-detail .store-receipt-title h3 {
+  font-size: 25px;
+  margin: 7px 0;
+}
+.store-order-detail .store-payment-test {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.store-receipt-details {
+  margin-top: 14px;
+}
+.store-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px;
+  margin-top: 14px;
+  color: #a31c20;
+  background: #fffaf3;
+  border: 1px solid #ddcdbd;
+  border-radius: 12px;
+  text-align: start;
+  font: inherit;
+}
+.store-alert-row span {
+  flex: 1;
+  font-size: 14px;
+}
+.store-alert-row small {
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .store-dialog[open] {
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    border-radius: 22px 22px 0 0;
+  }
+  .store-dialog .store-dialog-head {
+    padding: 12px 16px;
+  }
+  .store-dialog .store-dialog-body {
+    padding: 14px 16px 18px;
+  }
+  .store-checkout-footer {
+    padding-inline: 16px;
+    gap: 4px 12px;
+  }
+  .store-checkout-total strong {
+    font-size: 20px;
+  }
+  .store-dialog.store-address-dialog .rustic-map-canvas {
+    height: 180px;
+    min-height: 180px;
+  }
+}
 .store-payment-choices {
   margin: 24px 0;
   padding: 0;

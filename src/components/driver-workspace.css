@@ -10,6 +10,341 @@
   border-radius: 14px;
   background: #fff;
 }
+
+/* A single action stays within reach; maps, items and the full journey expand. */
+.driver-app .driver-page-heading {
+  margin-bottom: 14px;
+}
+.driver-app .driver-page-heading p {
+  margin-top: 4px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.driver-app .driver-availability {
+  padding: 14px 16px;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: nowrap;
+}
+.driver-app .driver-availability > div {
+  min-width: 0;
+  flex: 1;
+}
+.driver-app .driver-availability strong {
+  font-size: 14px;
+}
+.driver-app .driver-availability small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.driver-app .driver-availability > .driver-button {
+  width: auto;
+  flex-shrink: 0;
+  min-width: 100px;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.driver-app .availability-icon {
+  display: none;
+}
+.driver-app .driver-location-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 2px 14px;
+  margin-bottom: 4px;
+  color: #a31c20;
+}
+.driver-location-status > span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.driver-location-status strong {
+  font-size: 12px;
+}
+.driver-location-status small {
+  font-size: 11px;
+  color: #756c65;
+  line-height: 1.4;
+}
+.driver-location-status.live {
+  color: #31594a;
+}
+.driver-location-status button {
+  min-height: 44px;
+  min-width: 52px;
+  border: 0;
+  background: transparent;
+  color: #a31c20;
+  font-size: 12px;
+  cursor: pointer;
+}
+.driver-app .active-delivery {
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.driver-app .active-delivery-header {
+  padding: 14px 16px;
+  border-radius: 14px 14px 0 0;
+}
+.driver-journey-compact {
+  padding: 0 16px;
+  border-bottom: 1px solid #e8e5dc;
+}
+.driver-journey-compact > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  list-style: none;
+  cursor: pointer;
+  color: #746b60;
+  font-size: 12px;
+}
+.driver-journey-compact > summary strong {
+  margin-left: auto;
+  color: #a31c20;
+  font-size: 12px;
+}
+.driver-journey-compact > summary::-webkit-details-marker,
+.driver-details > summary::-webkit-details-marker {
+  display: none;
+}
+.driver-app .delivery-journey.compact {
+  padding: 8px 0 14px;
+  border: 0;
+}
+.driver-app .delivery-journey.compact .journey-steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.driver-app .driver-next {
+  padding: 18px 16px 14px;
+  gap: 12px;
+}
+.driver-app .driver-next h2 {
+  font-size: 21px;
+  line-height: 1.3;
+}
+.driver-app .driver-next p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 5px;
+}
+.driver-app .driver-next-icon {
+  padding: 10px;
+}
+.driver-app .driver-destination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  margin: 0 16px 12px;
+  padding: 12px;
+}
+.driver-app .driver-destination > .driver-eyebrow,
+.driver-app .driver-destination > h3 {
+  grid-column: 1;
+}
+.driver-app .driver-destination h3 {
+  margin-block: 4px;
+  font-size: 16px;
+}
+.driver-app .driver-destination p {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-block: 4px 10px;
+}
+.driver-app .driver-destination .driver-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 9px 10px;
+  min-height: 44px;
+  height: 44px;
+  align-self: center;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.driver-details {
+  margin: 0 16px 10px;
+  border: 1px solid #e7e1d9;
+  border-radius: 12px;
+  background: #fffdf9;
+}
+.driver-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #655d52;
+  list-style: none;
+  cursor: pointer;
+}
+.driver-details > summary svg:last-child {
+  margin-left: auto;
+}
+.driver-details > summary small {
+  color: #8a7566;
+}
+.driver-app .driver-route-details .order-route-map {
+  margin: 0;
+  padding: 0 10px 12px;
+  border: 0;
+}
+.driver-app .driver-route-details .rustic-map-canvas {
+  height: 230px;
+  min-height: 230px;
+}
+.driver-details .order-food-items {
+  margin: 0;
+  padding: 0 12px 12px;
+  border: 0;
+  background: transparent;
+}
+.driver-app .driver-test-order {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.driver-app .driver-customer {
+  margin: 0 16px 12px;
+  padding: 12px;
+}
+.driver-app .driver-customer p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.driver-app .driver-kitchen {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+}
+.driver-app .driver-release {
+  margin: 0 16px 12px;
+}
+.driver-action-dock {
+  position: sticky;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 500;
+  padding: 10px;
+  border-top: 1px solid #e7e1d9;
+  border-radius: 0 0 14px 14px;
+  background: #fffdf9;
+  box-shadow: 0 -7px 20px #3023150a;
+}
+.driver-app .driver-action-dock .driver-primary-action {
+  padding: 0;
+  margin: 0;
+}
+.driver-app .driver-action-dock .driver-button {
+  min-height: 48px;
+  width: 100%;
+  font-size: 16px;
+}
+.driver-app .driver-action-dock .driver-payment-confirm {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 8px;
+  padding: 6px 10px;
+  margin: 0 0 8px;
+}
+.driver-app .driver-action-dock .driver-payment-confirm p {
+  display: none;
+}
+.driver-app .driver-action-dock .driver-payment-confirm strong {
+  font-size: 14px;
+}
+.driver-app .driver-action-dock .driver-payment-confirm label {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding-top: 0;
+  margin: 0;
+  border-top: 0;
+  font-size: 13px;
+}
+.driver-app .offer-summary {
+  min-height: 94px;
+  padding: 14px;
+}
+.driver-app .offer-expanded {
+  padding: 14px;
+}
+.driver-app .offer-summary-route strong {
+  font-size: 15px;
+}
+.driver-app .offer-summary-route small {
+  font-size: 11px;
+}
+.driver-permission-checklist {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0;
+}
+.driver-permission-checklist > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #e7e1d9;
+  border-radius: 12px;
+  background: #fffaf5;
+  color: #a31c20;
+}
+.driver-permission-checklist span {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+.driver-permission-checklist strong {
+  font-size: 14px;
+  color: #352e28;
+}
+.driver-permission-checklist small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #756c65;
+}
+.driver-permission-checklist .ready {
+  border-color: #cdddcf;
+  background: #f5f9f2;
+  color: #31594a;
+}
+.driver-location-dialog .location-prompt-note {
+  font-size: 12px;
+}
+@media (max-width: 650px) {
+  .driver-app .driver-header {
+    height: 64px;
+    padding-inline: 16px;
+  }
+  .driver-app .driver-main {
+    padding: 18px 14px 24px;
+  }
+  .driver-app .driver-main h1 {
+    font-size: 25px;
+  }
+  .driver-app .driver-page-heading .driver-eyebrow {
+    display: none;
+  }
+  .driver-app .driver-empty {
+    padding: 25px 18px;
+  }
+  .driver-app .driver-empty h2 {
+    font-size: 22px;
+  }
+  .driver-app .driver-empty p {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
 .offer-summary:focus-visible {
   outline: 3px solid #a31c20;
   outline-offset: 3px;
@@ -245,6 +580,7 @@
   inset: 0;
   margin: auto;
   width: min(420px, calc(100vw - 32px));
+  max-width: none;
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   border: 0;

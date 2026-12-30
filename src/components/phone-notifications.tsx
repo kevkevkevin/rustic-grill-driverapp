@@ -5,6 +5,7 @@ import { apiRequest as staffRequest } from "@/lib/client-api";
 import { storeRequest } from "@/lib/store-client";
 import {
   phoneRegistration,
+  activePhoneRegistration,
   stopPhoneNotifications,
   vapidApplicationKey,
 } from "@/lib/phone-notifications";
@@ -47,14 +48,18 @@ export function PhoneNotificationListener({
   return null;
 }
 
-export function PhoneNotifications({
+export function usePhoneNotifications({
   demo = false,
   customer = false,
   ar = false,
+  active = true,
+  identityKey = "",
 }: {
   demo?: boolean;
   customer?: boolean;
   ar?: boolean;
+  active?: boolean;
+  identityKey?: string;
 }) {
   const apiRequest = useCallback(
     function request<T>(path: string, input: object) {
@@ -76,8 +81,22 @@ export function PhoneNotifications({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const working = useRef(false);
+  const generation = useRef(0);
   const registration = useRef<ServiceWorkerRegistration | null>(null);
   useEffect(() => {
+    const version = ++generation.current;
+    setEnabled(false);
+    setBusy(false);
+    working.current = false;
+    setReady(false);
+    setLoaded(false);
+    setMessage("");
+    setConfig(null);
+    registration.current = null;
+    if (!active) return;
     const ios =
       /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -94,54 +113,97 @@ export function PhoneNotifications({
     setBlocked(
       "Notification" in window && Notification.permission === "denied",
     );
-    if (demo || !supported || (ios && !installed)) return;
+    if (demo || !supported || (ios && !installed)) {
+      setLoaded(true);
+      return;
+    }
     let disposed = false;
-    apiRequest<{ enabled: boolean; publicKey: string | null }>("/api/push", {
-      action: "config",
-    })
-      .then(async (settings) => {
-        if (disposed) return;
-        setConfig(settings);
-        if (!settings.enabled) return;
-        const reg = await phoneRegistration();
-        registration.current = reg;
-        if (!disposed) setReady(true);
-        const subscription = await reg.pushManager.getSubscription();
-        if (subscription) {
-          const status = await apiRequest<{ enabled: boolean }>("/api/push", {
-            action: "status",
-            endpoint: subscription.endpoint,
-          });
-          if (!disposed)
-            setEnabled(status.enabled && Notification.permission === "granted");
-        }
-      })
-      .catch(() => {
-        if (!disposed)
-          setMessage(
-            "Phone alerts could not connect. Try again after refreshing.",
-          );
-      });
+    const inspect = () => {
+      if (working.current) return;
+      setBlocked(Notification.permission === "denied");
+      if (Notification.permission !== "granted") setEnabled(false);
+      void apiRequest<{ enabled: boolean; publicKey: string | null }>(
+        "/api/push",
+        {
+          action: "config",
+        },
+      )
+        .then(async (settings) => {
+          if (disposed || version !== generation.current) return;
+          setConfig(settings);
+          if (!settings.enabled) {
+            setEnabled(false);
+            setReady(false);
+            return;
+          }
+          const reg = await phoneRegistration();
+          if (disposed || version !== generation.current) return;
+          registration.current = reg;
+          if (!disposed) setReady(true);
+          const subscription = await reg.pushManager.getSubscription();
+          if (disposed || version !== generation.current) return;
+          if (subscription) {
+            const status = await apiRequest<{ enabled: boolean }>("/api/push", {
+              action: "status",
+              endpoint: subscription.endpoint,
+            });
+            if (!disposed && !working.current)
+              setEnabled(
+                status.enabled && Notification.permission === "granted",
+              );
+          } else if (!disposed && !working.current) setEnabled(false);
+        })
+        .catch(() => {
+          if (!disposed) {
+            setEnabled(false);
+            setReady(false);
+            setMessage(
+              "Phone alerts could not connect. Try again after refreshing.",
+            );
+          }
+        })
+        .finally(() => {
+          if (!disposed) setLoaded(true);
+        });
+    };
+    inspect();
+    window.addEventListener("focus", inspect);
     return () => {
       disposed = true;
+      generation.current++;
+      working.current = false;
+      window.removeEventListener("focus", inspect);
     };
-  }, [demo, apiRequest]);
+  }, [demo, apiRequest, active, identityKey, refreshKey]);
   async function enable() {
-    if (!config?.publicKey || !registration.current) return;
-    // Request permission directly in the tap handler, before network awaits.
-    const permissionPromise = Notification.requestPermission();
+    if (
+      !config?.publicKey ||
+      !registration.current ||
+      working.current ||
+      blocked ||
+      needsInstall ||
+      !capable
+    )
+      return false;
+    const version = generation.current;
+    working.current = true;
     setBusy(true);
     setMessage("");
     try {
-      const permission = await permissionPromise;
+      // Keep the browser permission request inside the original tap gesture.
+      const permission =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
+      if (version !== generation.current) return false;
       setBlocked(permission === "denied");
       if (permission !== "granted") {
         setMessage(
           "No alerts were enabled. You can allow them later from your browser settings.",
         );
-        return;
+        return false;
       }
-      await navigator.serviceWorker.ready;
+      await activePhoneRegistration(registration.current);
       let subscription =
         await registration.current.pushManager.getSubscription();
       const applicationKey = vapidApplicationKey(config.publicKey);
@@ -162,21 +224,29 @@ export function PhoneNotifications({
           userVisibleOnly: true,
           applicationServerKey: applicationKey,
         });
+      if (version !== generation.current) return false;
       await apiRequest("/api/push", {
         action: "subscribe",
         subscription: subscription.toJSON(),
       });
       setEnabled(true);
       setMessage("Phone notifications are enabled on this device.");
+      return true;
     } catch {
       setMessage(
         "Phone alerts could not be enabled. Check your connection and browser settings, then try again.",
       );
+      return false;
     } finally {
-      setBusy(false);
+      if (version === generation.current) {
+        working.current = false;
+        setBusy(false);
+      }
     }
   }
   async function disable() {
+    if (working.current) return;
+    working.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -188,6 +258,7 @@ export function PhoneNotifications({
         "Could not confirm the change. Turn off notifications in browser settings if needed.",
       );
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }
@@ -213,6 +284,129 @@ export function PhoneNotifications({
       setBusy(false);
     }
   }
+  const help = demo
+    ? tr(
+        "Phone alerts require a connected Rustic account. This preview sends no alerts.",
+        "تتطلب الإشعارات حساب رستك متصلاً. المعاينة لا ترسل إشعارات.",
+      )
+    : needsInstall
+      ? tr(
+          "On iPhone: open Rustic in Safari, tap Share → Add to Home Screen, then open that icon to enable alerts.",
+          "على الآيفون: افتح رستك في سفاري، اضغط مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح التطبيق من الأيقونة لتفعيل الإشعارات.",
+        )
+      : !capable
+        ? tr(
+            "Open the secure Rustic link in Safari or Chrome with notification support. In-app browsers may not support alerts.",
+            "افتح رابط رستك الآمن في سفاري أو كروم الذي يدعم الإشعارات. قد لا تدعم المتصفحات داخل التطبيقات التنبيهات.",
+          )
+        : blocked
+          ? tr(
+              "Notifications are blocked. Open this site's browser settings, allow notifications, then return to Rustic.",
+              "الإشعارات محظورة. افتح إعدادات هذا الموقع في المتصفح واسمح بالإشعارات، ثم عد إلى رستك.",
+            )
+          : config && !config.enabled
+            ? tr(
+                "Alerts are not connected yet. Contact your branch administrator.",
+                "لم يتم ربط الإشعارات بعد. تواصل مع مسؤول الفرع.",
+              )
+            : !ready && loaded
+              ? tr(
+                  "Could not connect phone alerts. Check your connection and reopen this screen.",
+                  "تعذر الاتصال بالإشعارات. تحقق من اتصالك وأعد فتح هذه الشاشة.",
+                )
+              : "";
+  return {
+    demo,
+    capable,
+    needsInstall,
+    config,
+    enabled,
+    blocked,
+    busy,
+    message,
+    ready,
+    loaded,
+    canEnable:
+      !demo &&
+      capable &&
+      !needsInstall &&
+      !blocked &&
+      !!config?.enabled &&
+      ready,
+    help,
+    enable,
+    disable,
+    test,
+    refresh: () => setRefreshKey((value) => value + 1),
+  };
+}
+
+export type PhoneNotificationState = ReturnType<typeof usePhoneNotifications>;
+
+export function PhoneNotifications(props: {
+  demo?: boolean;
+  customer?: boolean;
+  ar?: boolean;
+}) {
+  const controller = usePhoneNotifications(props);
+  return (
+    <PhoneNotificationSettings
+      controller={controller}
+      customer={props.customer}
+      ar={props.ar}
+    />
+  );
+}
+
+export function PhoneNotificationSettings({
+  controller,
+  customer = false,
+  ar = false,
+  compact = false,
+}: {
+  controller: PhoneNotificationState;
+  customer?: boolean;
+  ar?: boolean;
+  compact?: boolean;
+}) {
+  const {
+    demo,
+    capable,
+    needsInstall,
+    config,
+    enabled,
+    blocked,
+    busy,
+    message,
+    ready,
+    enable,
+    disable,
+    test,
+  } = controller;
+  const tr = (en: string, arabic: string) => (ar ? arabic : en);
+  if (compact)
+    return (
+      <details className="phone-settings-compact">
+        <summary>
+          <Bell size={19} />
+          <span>
+            {tr(
+              customer ? "Order alerts" : "Phone alerts",
+              customer ? "تنبيهات الطلب" : "تنبيهات الهاتف",
+            )}
+          </span>
+          <small>
+            {tr(enabled ? "On" : "Off", enabled ? "مفعلة" : "متوقفة")}
+          </small>
+          <span aria-hidden="true">⌄</span>
+        </summary>
+        <PhoneNotificationSettings
+          controller={controller}
+          customer={customer}
+          ar={ar}
+        />
+      </details>
+    );
   return (
     <section
       className={`phone-notifications ${enabled ? "enabled" : ""}`}

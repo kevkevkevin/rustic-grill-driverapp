@@ -26,7 +26,10 @@ import { driverJobs, driverJourney, driverNextStep } from "@/lib/driver-flow";
 import { DeliveryProgress } from "./delivery-progress";
 import { OrderItemsList } from "./order-items";
 import { OrderRouteMap } from "./delivery-map";
-import { PhoneNotifications } from "./phone-notifications";
+import {
+  PhoneNotificationSettings,
+  usePhoneNotifications,
+} from "./phone-notifications";
 import {
   DriverTrackingPanel,
   OnlineLocationPrompt,
@@ -83,6 +86,11 @@ export function DriverWorkspace({
   const approved = driver?.approval === "approved";
   const { active, offers, history } = driverJobs(data);
   const tracking = useOnlineDriverTracking(data.user.id, approved, onRefresh);
+  const notifications = usePhoneNotifications({
+    demo: data.mode === "demo",
+    active: approved,
+    identityKey: data.user.id,
+  });
   const [locationPrompt, setLocationPrompt] = useState(false);
   useEffect(() => {
     if (approved && driver?.online) setLocationPrompt(true);
@@ -90,6 +98,15 @@ export function DriverWorkspace({
     // never silently requests GPS permission.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.user.id, approved]);
+  useEffect(() => {
+    if (
+      approved &&
+      driver?.online &&
+      notifications.loaded &&
+      !notifications.enabled
+    )
+      setLocationPrompt(true);
+  }, [approved, driver?.online, notifications.loaded, notifications.enabled]);
   useEffect(() => {
     if (page !== "deliveries") return;
     if (active)
@@ -195,11 +212,11 @@ export function DriverWorkspace({
                 <span className="driver-eyebrow">
                   HELLO, {data.user.name.split(" ")[0].toUpperCase()}
                 </span>
-                <h1>{active ? "Your current delivery" : "Your deliveries"}</h1>
+                <h1>{active ? "Current delivery" : "Deliveries"}</h1>
                 <p>
                   {active
-                    ? "Follow the steps below. We’ll keep everything together."
-                    : "Go online, choose an offer, and you’re on your way."}
+                    ? "One step at a time."
+                    : "Your next delivery starts here."}
                 </p>
               </div>
             </div>
@@ -256,6 +273,7 @@ export function DriverWorkspace({
               <DriverTrackingPanel
                 tracking={tracking}
                 onEnable={() => setLocationPrompt(true)}
+                compact
               />
             )}
             {!approved && (
@@ -504,7 +522,7 @@ export function DriverWorkspace({
                 </div>
               </dl>
             </section>
-            <PhoneNotifications demo={data.mode === "demo"} />
+            <PhoneNotificationSettings controller={notifications} compact />
             <section className="driver-pickup-branches">
               <h2>Your pickup branches</h2>
               {data.branches
@@ -561,7 +579,21 @@ export function DriverWorkspace({
       <OnlineLocationPrompt
         open={locationPrompt}
         tracking={tracking}
-        onClose={() => setLocationPrompt(false)}
+        notifications={notifications}
+        busy={busy}
+        onReady={() => setLocationPrompt(false)}
+        onClose={async () => {
+          if (
+            driver?.online &&
+            !(await act(
+              { action: "availability", online: false },
+              "You're offline. Your delivery stays assigned.",
+            ))
+          )
+            return;
+          await tracking.stop();
+          setLocationPrompt(false);
+        }}
       />
       <nav className="driver-bottom-nav" aria-label="Driver navigation">
         {[
@@ -763,6 +795,10 @@ function ActiveDelivery({
   const next = driverNextStep(order),
     journey = driverJourney(order),
     out = order.status === "out_for_delivery";
+  const [routeOpen, setRouteOpen] = useState(out);
+  useEffect(() => {
+    setRouteOpen(out);
+  }, [out]);
   const pickup = branchNavigationUrl(branch);
   const destination = order.details
     ? order.details.latitude !== null && order.details.longitude !== null
@@ -784,8 +820,7 @@ function ActiveDelivery({
           <p>Do not collect cash. This test does not credit your wallet.</p>
         </div>
       )}
-      <DeliveryProgress order={order} />
-      <OrderItemsList items={order.items} showPrices={false} />
+      <DeliveryProgress order={order} compact />
       <div className="driver-next">
         <span className="driver-next-icon">
           {out || order.picked_up_at ? (
@@ -805,92 +840,8 @@ function ActiveDelivery({
           <p>{journey.description}</p>
         </div>
       </div>
-      {out && (
-        <div className={`driver-payment-confirm ${order.payment}`}>
-          <Wallet size={22} />
-          <div>
-            <strong>
-              {order.payment === "cash"
-                ? `Collect SAR ${money(order.food_total + order.delivery_fee, true)}`
-                : "Prepaid · no cash to collect"}
-            </strong>
-            <p>
-              {order.payment === "cash"
-                ? "Includes food and delivery fee."
-                : "The customer has already paid for this order."}
-            </p>
-          </div>
-          {order.payment === "cash" && (
-            <label>
-              <input
-                type="checkbox"
-                checked={cashConfirmed}
-                onChange={(e) => setCashConfirmed(e.target.checked)}
-              />
-              <span>I collected the full amount.</span>
-            </label>
-          )}
-        </div>
-      )}
-      <div className="driver-primary-action">
-        {next ? (
-          <button
-            className="driver-button primary"
-            disabled={
-              busy ||
-              (next.status === "delivered" &&
-                order.payment === "cash" &&
-                !cashConfirmed)
-            }
-            onClick={async () => {
-              const updated = await act(
-                next.action === "pickup"
-                  ? { action: "pickup", order_id: order.id }
-                  : {
-                      action: "status",
-                      order_id: order.id,
-                      status: next.status,
-                      cash_collected: cashConfirmed
-                        ? order.food_total + order.delivery_fee
-                        : undefined,
-                    },
-                next.status === "delivered"
-                  ? "Delivery completed. Your earnings have been recorded."
-                  : next.action === "pickup"
-                    ? "Food collected. Start delivery when you’re ready to leave."
-                    : next.status === "arrived"
-                      ? "Arrival sent. Your manager will confirm you’re at the restaurant."
-                      : "Delivery started. Follow the route to the customer.",
-              );
-              if (updated && next.status === "delivered") onDelivered(order);
-            }}
-          >
-            {busy ? (
-              <LoaderCircle size={21} className="spin" />
-            ) : next.status === "delivered" ? (
-              <CheckCheck size={21} />
-            ) : next.action === "pickup" ? (
-              <Package size={21} />
-            ) : next.status === "out_for_delivery" ? (
-              <Bike size={21} />
-            ) : (
-              <MapPin size={21} />
-            )}{" "}
-            {next.label}
-          </button>
-        ) : (
-          <div className="driver-waiting">
-            <Clock3 size={20} />
-            {journey.phase === "arrival_pending"
-              ? "Waiting for your manager to confirm arrival."
-              : "Waiting for the kitchen to mark this order ready."}
-          </div>
-        )}
-      </div>
       <div className="driver-destination">
-        <span className="driver-eyebrow">
-          {out ? "DELIVERY ADDRESS" : "PICKUP LOCATION"}
-        </span>
+        <span className="driver-eyebrow">{out ? "DELIVER TO" : "PICKUP"}</span>
         <h3>
           {out
             ? order.district
@@ -901,24 +852,49 @@ function ActiveDelivery({
           <a
             className="driver-button navigation"
             href={(out ? destination : pickup)!}
+            aria-label={out ? "Navigate to customer" : "Navigate to restaurant"}
             target="_blank"
             rel="noreferrer"
           >
             <Navigation size={20} />
-            {out ? "Navigate to customer" : "Navigate to restaurant"}
+            <span>Directions</span>
           </a>
         )}
       </div>
-      <OrderRouteMap
-        order={order}
-        branch={branch}
-        driverLocation={
-          tracking.location
-            ? { ...tracking.location, order_id: order.id }
-            : null
-        }
-        showTracking
-      />
+      <details
+        className="driver-details driver-route-details"
+        open={routeOpen}
+        onToggle={(event) => setRouteOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <Navigation size={18} />
+          Route map
+          <ChevronDown size={17} />
+        </summary>
+        {routeOpen && (
+          <OrderRouteMap
+            order={order}
+            branch={branch}
+            driverLocation={
+              tracking.location
+                ? { ...tracking.location, order_id: order.id }
+                : null
+            }
+            showTracking
+          />
+        )}
+      </details>
+      <details className="driver-details">
+        <summary>
+          <Package size={18} />
+          Order items
+          <small>
+            {order.items?.reduce((sum, item) => sum + item.quantity, 0) || 0}
+          </small>
+          <ChevronDown size={17} />
+        </summary>
+        <OrderItemsList items={order.items} showPrices={false} />
+      </details>
       {!out && !order.picked_up_at && (
         <div className={`driver-kitchen ${order.kitchen_status}`}>
           <CookingPot size={19} />
@@ -990,6 +966,90 @@ function ActiveDelivery({
           stays assigned.
         </p>
       )}
+      <div className="driver-action-dock">
+        {out && (
+          <div className={`driver-payment-confirm ${order.payment}`}>
+            <Wallet size={22} />
+            <div>
+              <strong>
+                {order.payment === "cash"
+                  ? `Collect SAR ${money(order.food_total + order.delivery_fee, true)}`
+                  : "Prepaid · no cash to collect"}
+              </strong>
+              <p>
+                {order.payment === "cash"
+                  ? "Includes food and delivery fee."
+                  : "The customer has already paid for this order."}
+              </p>
+            </div>
+            {order.payment === "cash" && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={cashConfirmed}
+                  onChange={(e) => setCashConfirmed(e.target.checked)}
+                />
+                <span>I collected the full amount.</span>
+              </label>
+            )}
+          </div>
+        )}
+        <div className="driver-primary-action">
+          {next ? (
+            <button
+              className="driver-button primary"
+              disabled={
+                busy ||
+                (next.status === "delivered" &&
+                  order.payment === "cash" &&
+                  !cashConfirmed)
+              }
+              onClick={async () => {
+                const updated = await act(
+                  next.action === "pickup"
+                    ? { action: "pickup", order_id: order.id }
+                    : {
+                        action: "status",
+                        order_id: order.id,
+                        status: next.status,
+                        cash_collected: cashConfirmed
+                          ? order.food_total + order.delivery_fee
+                          : undefined,
+                      },
+                  next.status === "delivered"
+                    ? "Delivery completed. Your earnings have been recorded."
+                    : next.action === "pickup"
+                      ? "Food collected. Start delivery when you’re ready to leave."
+                      : next.status === "arrived"
+                        ? "Arrival sent. Your manager will confirm you’re at the restaurant."
+                        : "Delivery started. Follow the route to the customer.",
+                );
+                if (updated && next.status === "delivered") onDelivered(order);
+              }}
+            >
+              {busy ? (
+                <LoaderCircle size={21} className="spin" />
+              ) : next.status === "delivered" ? (
+                <CheckCheck size={21} />
+              ) : next.action === "pickup" ? (
+                <Package size={21} />
+              ) : next.status === "out_for_delivery" ? (
+                <Bike size={21} />
+              ) : (
+                <MapPin size={21} />
+              )}{" "}
+              {next.label}
+            </button>
+          ) : (
+            <div className="driver-waiting">
+              <Clock3 size={20} />
+              {journey.phase === "arrival_pending"
+                ? "Waiting for your manager to confirm arrival."
+                : "Waiting for the kitchen to mark this order ready."}
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

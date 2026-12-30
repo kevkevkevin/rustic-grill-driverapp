@@ -6,6 +6,7 @@ import {
   MapPin,
   Package,
   ShieldCheck,
+  ChevronDown,
 } from "lucide-react";
 import { driverJourney } from "@/lib/driver-flow";
 import type { Order } from "@/lib/types";
@@ -21,23 +22,27 @@ const steps = [
 
 export function DeliveryProgress({
   order,
+  compact = false,
 }: {
   order: Pick<
     Order,
     "status" | "kitchen_status" | "arrival_confirmed_at" | "picked_up_at"
   >;
+  compact?: boolean;
 }) {
   const journey = driverJourney(order);
-  return (
-    <div className="delivery-journey">
-      <div className="journey-heading">
-        <span>Delivery journey</span>
-        <strong>
-          {order.status === "delivered"
-            ? "All done"
-            : `Step ${journey.step + 1} of ${steps.length}`}
-        </strong>
-      </div>
+  const progress = (
+    <div className={`delivery-journey ${compact ? "compact" : ""}`}>
+      {!compact && (
+        <div className="journey-heading">
+          <span>Delivery journey</span>
+          <strong>
+            {order.status === "delivered"
+              ? "All done"
+              : `Step ${journey.step + 1} of ${steps.length}`}
+          </strong>
+        </div>
+      )}
       <ol className="journey-steps" aria-label="Delivery progress">
         {steps.map(({ label, icon: Icon }, i) => {
           const done = order.status === "delivered" || i < journey.step;
@@ -62,5 +67,21 @@ export function DeliveryProgress({
         })}
       </ol>
     </div>
+  );
+  return compact ? (
+    <details className="driver-journey-compact">
+      <summary>
+        <span>Delivery progress</span>
+        <strong>
+          {order.status === "delivered"
+            ? "Complete"
+            : `${journey.step + 1} / ${steps.length}`}
+        </strong>
+        <ChevronDown size={16} />
+      </summary>
+      {progress}
+    </details>
+  ) : (
+    progress
   );
 }

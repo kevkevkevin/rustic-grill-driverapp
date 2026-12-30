@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LocateFixed, LoaderCircle, Radio } from "lucide-react";
+import { Bell, Check, LocateFixed, LoaderCircle, Radio } from "lucide-react";
 import { apiRequest } from "@/lib/client-api";
 import {
   emptySharing,
@@ -10,6 +10,8 @@ import {
 } from "@/lib/location-publisher";
 import { locationAge, trackingFreshness } from "@/lib/tracking";
 import { requestLocation } from "@/lib/online-location";
+import { prepareDriverOnline } from "@/lib/driver-readiness";
+import type { PhoneNotificationState } from "./phone-notifications";
 
 export function useOnlineDriverTracking(
   driverId: string,
@@ -93,9 +95,11 @@ export type DriverTracking = ReturnType<typeof useOnlineDriverTracking>;
 export function DriverTrackingPanel({
   tracking,
   onEnable,
+  compact = false,
 }: {
   tracking: DriverTracking;
   onEnable: () => void;
+  compact?: boolean;
 }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -106,6 +110,24 @@ export function DriverTrackingPanel({
   const waiting = ["starting", "stopping"].includes(tracking.status);
   const live =
     trackingFreshness(tracking.location, now) === "live" && !tracking.error;
+  if (compact)
+    return (
+      <section
+        className={`driver-location-status ${live ? "live" : ""}`}
+        aria-label="Live location sharing"
+      >
+        <LocateFixed size={16} />
+        <span>
+          <strong>{live ? "GPS live" : "Location needs attention"}</strong>
+          <small>
+            {live
+              ? "Keep Rustic open for location updates"
+              : tracking.error || "Finish setup to share your location"}
+          </small>
+        </span>
+        <button onClick={onEnable}>Setup</button>
+      </section>
+    );
   return (
     <section
       className={`driver-tracking-panel ${live ? "live" : ""}`}
@@ -156,15 +178,27 @@ export function DriverTrackingPanel({
 export function OnlineLocationPrompt({
   open,
   tracking,
+  notifications,
   onClose,
+  onReady,
+  busy = false,
 }: {
   open: boolean;
   tracking: DriverTracking;
-  onClose: () => void;
+  notifications: PhoneNotificationState;
+  onClose: () => void | Promise<void>;
+  onReady: () => void;
+  busy?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const running = useRef(false);
+  const [stage, setStage] = useState<"notifications" | "location" | null>(null);
   const pending =
-    tracking.status === "starting" || tracking.status === "stopping";
+    !!stage ||
+    busy ||
+    notifications.busy ||
+    tracking.status === "starting" ||
+    tracking.status === "stopping";
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
     if (!open && dialog.current?.open) dialog.current.close();
@@ -182,15 +216,55 @@ export function OnlineLocationPrompt({
       <span className="driver-location-symbol">
         <LocateFixed size={30} />
       </span>
-      <h2 id="online-location-title">Turn on location to go online</h2>
-      <p>
-        Your admin and branch managers can see your current location while
-        you’re online, even before you accept an order.
-      </p>
+      <h2 id="online-location-title">Ready to go online?</h2>
+      <p>Enable both so you can receive offers and your branch can find you.</p>
+      <div className="driver-permission-checklist">
+        <div className={notifications.enabled ? "ready" : ""}>
+          <Bell size={20} />
+          <span>
+            <strong>Notifications</strong>
+            <small>
+              {notifications.enabled
+                ? "Enabled on this phone"
+                : "New offers and pickup alerts"}
+            </small>
+          </span>
+          {notifications.enabled && <Check size={18} />}
+        </div>
+        <div className={tracking.status === "sharing" ? "ready" : ""}>
+          <LocateFixed size={20} />
+          <span>
+            <strong>Location</strong>
+            <small>
+              {tracking.status === "sharing"
+                ? "Sharing with your branch"
+                : "Your admin and manager can see you online"}
+            </small>
+          </span>
+          {tracking.status === "sharing" && <Check size={18} />}
+        </div>
+      </div>
+      {notifications.help && (
+        <p className="permission-help">{notifications.help}</p>
+      )}
+      {notifications.message && !notifications.enabled && (
+        <p role="alert" className="tracking-error">
+          {notifications.message}
+        </p>
+      )}
       <p className="location-prompt-note">
-        Turn on your phone’s location services and allow location for Rustic.
-        Keep the app open for updates. Going offline stops sharing.
+        Both are required. Keep Rustic open for live GPS; going offline stops
+        sharing.
       </p>
+      {notifications.loaded && notifications.help && !notifications.enabled && (
+        <button
+          className="driver-button secondary"
+          disabled={pending}
+          onClick={notifications.refresh}
+        >
+          Check setup again
+        </button>
+      )}
       {tracking.error && (
         <p className="tracking-error" role="alert">
           {tracking.error}
@@ -198,9 +272,31 @@ export function OnlineLocationPrompt({
       )}
       <button
         className="driver-button primary"
-        disabled={pending}
+        disabled={
+          pending ||
+          !notifications.loaded ||
+          (!notifications.enabled && !notifications.canEnable)
+        }
         onClick={async () => {
-          if (await tracking.start()) onClose();
+          if (running.current) return;
+          running.current = true;
+          try {
+            if (
+              await prepareDriverOnline({
+                notificationsEnabled:
+                  notifications.enabled &&
+                  typeof Notification !== "undefined" &&
+                  Notification.permission === "granted",
+                enableNotifications: notifications.enable,
+                startLocation: tracking.start,
+                onStage: setStage,
+              })
+            )
+              onReady();
+          } finally {
+            running.current = false;
+            setStage(null);
+          }
         }}
       >
         {pending ? (
@@ -208,14 +304,20 @@ export function OnlineLocationPrompt({
         ) : (
           <LocateFixed size={19} />
         )}
-        {pending ? "Finding your location…" : "Enable location & go online"}
+        {stage === "notifications"
+          ? "Enabling notifications…"
+          : stage === "location"
+            ? "Finding your location…"
+            : !notifications.loaded
+              ? "Checking this phone…"
+              : "Enable & go online"}
       </button>
       <button
         className="driver-button secondary"
         disabled={pending}
-        onClick={onClose}
+        onClick={() => void onClose()}
       >
-        Close
+        Stay offline
       </button>
     </dialog>
   );
