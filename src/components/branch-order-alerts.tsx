@@ -4,28 +4,7 @@ import { BellRing, Volume2, VolumeX } from "lucide-react";
 import type { Order } from "@/lib/types";
 import "./branch-order-alerts.css";
 
-// A short, non-musical alert: three identical electronic beeps.
-function beep(context: AudioContext) {
-  const start = context.currentTime;
-  for (let i = 0; i < 3; i++) {
-    const tone = context.createOscillator(),
-      gain = context.createGain(),
-      at = start + i * 0.27;
-    tone.type = "sine";
-    tone.frequency.value = 880;
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(0.12, at + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-    tone.connect(gain);
-    gain.connect(context.destination);
-    tone.onended = () => {
-      tone.disconnect();
-      gain.disconnect();
-    };
-    tone.start(at);
-    tone.stop(at + 0.18);
-  }
-}
+const alertUrl = "/audio/rustic-new-order.mp3";
 export function BranchOrderAlerts({
   orders,
   userId,
@@ -43,40 +22,72 @@ export function BranchOrderAlerts({
     .sort()
     .join(",");
   const context = useRef<AudioContext | null>(null),
-    attempt = useRef(0);
+    attempt = useRef(0),
+    clip = useRef<AudioBuffer | null>(null),
+    playing = useRef<AudioBufferSourceNode | null>(null),
+    hadPending = useRef(false);
   const [requested, setRequested] = useState(false),
     [ready, setReady] = useState(false),
+    [loading, setLoading] = useState(false),
     [message, setMessage] = useState("");
   const preference = `rustic-order-sound:${userId}`;
+  const stop = useCallback(() => {
+    const source = playing.current;
+    playing.current = null;
+    if (source) {
+      source.stop();
+      source.disconnect();
+    }
+  }, []);
   useEffect(() => {
+    setReady(false);
+    setLoading(false);
     try {
       setRequested(localStorage.getItem(preference) === "on");
     } catch {}
     return () => {
       attempt.current++;
+      stop();
       void context.current?.close().catch(() => {});
       context.current = null;
     };
-  }, [preference]);
+  }, [preference, stop]);
   const play = useCallback(
     (test = false) => {
       const audio = context.current;
-      if (!audio || audio.state !== "running") {
+      const buffer = clip.current;
+      if (!audio || audio.state !== "running" || !buffer) {
         setReady(false);
         return;
       }
+      // Let a reminder finish before another starts. Testing restarts the clip.
+      if (test) stop();
+      else if (playing.current) return;
       if (!test)
         try {
           const key = `rustic-order-sound-last:${userId}`,
             now = Date.now(),
             elapsed = now - Number(localStorage.getItem(key) || 0);
-          if (elapsed >= 0 && elapsed < 10000) return;
+          if (elapsed >= 0 && elapsed < Math.max(10000, buffer.duration * 1000))
+            return;
           localStorage.setItem(key, String(now));
         } catch {}
-      beep(audio);
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      source.onended = () => {
+        if (playing.current === source) playing.current = null;
+        source.disconnect();
+      };
+      playing.current = source;
+      source.start();
     },
-    [userId],
+    [userId, stop],
   );
+  useEffect(() => {
+    if (hadPending.current && !signature) stop();
+    hadPending.current = !!signature;
+  }, [signature, stop]);
   useEffect(() => {
     if (!ready || !signature) return;
     play();
@@ -85,11 +96,24 @@ export function BranchOrderAlerts({
   }, [ready, signature, play]);
   const enable = async () => {
     const current = ++attempt.current;
+    setLoading(true);
     try {
       const audio = context.current ?? (context.current = new AudioContext());
+      // Unlock audio directly from the user's tap before fetching the MP3.
       await audio.resume();
       if (current !== attempt.current) return;
       if (audio.state !== "running") throw new Error("Audio blocked");
+      if (!clip.current) {
+        const response = await fetch(alertUrl, {
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) throw new Error("Alert file unavailable");
+        const buffer = await audio.decodeAudioData(
+          await response.arrayBuffer(),
+        );
+        if (current !== attempt.current || context.current !== audio) return;
+        clip.current = buffer;
+      }
       setRequested(true);
       setReady(true);
       try {
@@ -100,19 +124,25 @@ export function BranchOrderAlerts({
       );
       if (!pending.length) play(true);
     } catch {
-      if (current === attempt.current)
+      if (current === attempt.current) {
+        setReady(false);
         setMessage(
-          "Sound could not start. Tap Enable order sound again and check this device's sound settings.",
+          "The Rustic alert could not load or start. Tap Enable order sound to retry and check this device's sound settings.",
         );
+      }
+    } finally {
+      if (current === attempt.current) setLoading(false);
     }
   };
   const mute = () => {
     attempt.current++;
     setReady(false);
+    setLoading(false);
     setRequested(false);
     try {
       localStorage.setItem(preference, "off");
     } catch {}
+    stop();
     void context.current?.close().catch(() => {});
     context.current = null;
     setMessage(
@@ -156,9 +186,17 @@ export function BranchOrderAlerts({
             </button>
           </>
         ) : (
-          <button className="btn" onClick={() => void enable()}>
+          <button
+            className="btn"
+            disabled={loading}
+            onClick={() => void enable()}
+          >
             <Volume2 size={16} />
-            {requested ? "Resume order sound" : "Enable order sound"}
+            {loading
+              ? "Loading alert…"
+              : requested
+                ? "Resume order sound"
+                : "Enable order sound"}
           </button>
         )}
       </div>
