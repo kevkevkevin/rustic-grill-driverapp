@@ -23,7 +23,7 @@ test("payment APIs price the cart on the server, enforce account ownership, auth
       !i.config.opts &&
       !i.config.choose,
   )!;
-  let live = false,
+  let live: boolean | undefined = undefined,
     amount = item.price + 2000,
     providerCalls = 0,
     prepared = 0,
@@ -190,7 +190,7 @@ test("payment APIs price the cart on the server, enforce account ownership, auth
       400,
     );
     assert.equal(recorded, 0);
-    live = false;
+    live = undefined;
     const verificationLogs: unknown[][] = [];
     const originalInfo = console.info;
     console.info = (...args) => verificationLogs.push(args);

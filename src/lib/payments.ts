@@ -66,7 +66,10 @@ export function verifyProviderPayment(
     !p ||
     p.id !== paymentId ||
     !orderIdValid(p.id) ||
-    p.live !== false ||
+    // Moyasar's payment response omits `live`; sandbox isolation comes from
+    // the sk_test_ server credential used by fetchVerifiedPayment. Reject an
+    // explicit live flag if a provider response includes one.
+    ("live" in p && p.live !== false) ||
     p.currency !== "SAR" ||
     !Number.isInteger(p.amount) ||
     Number(p.amount) < 100 ||

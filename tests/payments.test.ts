@@ -12,7 +12,6 @@ const checkout = "51000000-0000-4000-8000-000000000001";
 const id = "52000000-0000-4000-8000-000000000001";
 const fixture = () => ({
   id,
-  live: false,
   currency: "SAR",
   amount: 5500,
   status: "paid",
@@ -21,9 +20,15 @@ const fixture = () => ({
 });
 test("payment verification rejects redirects, live charges, wrong currency, checkout, identifiers and malformed provider values", () => {
   assert.equal(verifyProviderPayment(fixture(), id, checkout).status, "paid");
+  assert.equal(
+    verifyProviderPayment({ ...fixture(), live: false }, id, checkout).status,
+    "paid",
+  );
   for (const change of [
     { live: true },
     { live: undefined },
+    { live: null },
+    { live: "false" },
     { currency: "USD" },
     { amount: 99 },
     { amount: 5500.5 },
