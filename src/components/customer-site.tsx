@@ -1803,7 +1803,15 @@ function CartDialog({
   const [cardEnabled, setCardEnabled] = useState(false);
   useEffect(() => {
     let disposed = false;
-    void storeRequest<{ enabled: boolean }>("/api/store/payments?config=1")
+    // Availability is public and must not wait on a Supabase session lock.
+    void fetch("/api/store/payments?config=1", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Payment availability unavailable");
+        return response.json() as Promise<{ enabled: boolean }>;
+      })
       .then((data) => {
         if (!disposed) setCardEnabled(data.enabled);
       })
