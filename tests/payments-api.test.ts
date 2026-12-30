@@ -191,6 +191,42 @@ test("payment APIs price the cart on the server, enforce account ownership, auth
     );
     assert.equal(recorded, 0);
     live = false;
+    const verificationLogs: unknown[][] = [];
+    const originalInfo = console.info;
+    console.info = (...args) => verificationLogs.push(args);
+    try {
+      const challenge = (secret_token: string, verification_code: unknown) =>
+        webhook.POST(
+          new NextRequest(
+            "https://rustic.example/api/payments/moyasar/webhook",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                secret_token,
+                type: "webhook_verification",
+                data: { verification_code },
+              }),
+            },
+          ),
+        );
+      assert.equal((await challenge("wrong", "123456")).status, 401);
+      assert.equal(
+        (await challenge("w".repeat(48), "123456\nforged log")).status,
+        400,
+      );
+      assert.equal((await challenge("w".repeat(48), 123456)).status, 400);
+      assert.deepEqual(verificationLogs, []);
+      const verifiedWebhook = await challenge("w".repeat(48), "123456");
+      assert.equal(verifiedWebhook.status, 200);
+      assert.deepEqual(await verifiedWebhook.json(), { received: true });
+      assert.deepEqual(verificationLogs, [
+        ["[Moyasar] Webhook verification code: 123456"],
+      ]);
+      assert.equal(recorded, 0);
+    } finally {
+      console.info = originalInfo;
+    }
     const notify = (token: string) =>
       webhook.POST(
         new NextRequest("https://rustic.example/api/payments/moyasar/webhook", {

@@ -17,6 +17,15 @@ export async function POST(req: NextRequest) {
       return new NextResponse(null, { status: 413 });
     if (!validWebhookToken(body.secret_token))
       return new NextResponse(null, { status: 401 });
+    if (body.type === "webhook_verification") {
+      const code = body.data?.verification_code;
+      if (typeof code !== "string" || !/^\d{6}$/.test(code))
+        return new NextResponse(null, { status: 400 });
+      // Moyasar requires this short-lived setup code in its dashboard. Keep it
+      // in private server logs only; never log the request or its secret token.
+      console.info(`[Moyasar] Webhook verification code: ${code}`);
+      return NextResponse.json({ received: true });
+    }
     if (
       ![
         "payment_paid",
