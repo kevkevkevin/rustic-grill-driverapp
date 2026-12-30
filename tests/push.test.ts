@@ -104,6 +104,22 @@ test("service worker shows a visible alert, never caches pages, and focuses the 
   assert.equal(shown.length, 1);
   assert.equal(shown[0].title, "Rustic Grill");
   assert.match(shown[0].body, /ready for pickup/);
+  handlers.push({
+    data: {
+      json: () =>
+        pushPayload(
+          "offer",
+          "40000000-0000-4000-8000-000000000001",
+          null,
+          true,
+        ),
+    },
+    waitUntil: (p: Promise<unknown>) => {
+      work = p;
+    },
+  });
+  await work;
+  assert.equal(shown[1].title, "Rustic Grill · TEST ORDER");
   handlers.notificationclick({
     notification: {
       data: { order_id: "40000000-0000-4000-8000-000000000001" },

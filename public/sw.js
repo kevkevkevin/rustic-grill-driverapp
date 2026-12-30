@@ -15,8 +15,12 @@ self.addEventListener("push", (event) => {
     /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(data.order_id)
       ? data.order_id
       : null;
+  const title =
+    data.title === "Rustic Grill · TEST ORDER"
+      ? "Rustic Grill · TEST ORDER"
+      : "Rustic Grill";
   event.waitUntil(
-    self.registration.showNotification("Rustic Grill", {
+    self.registration.showNotification(title, {
       body:
         typeof data.body === "string"
           ? data.body.slice(0, 220)
