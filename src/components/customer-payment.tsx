@@ -251,7 +251,7 @@ function MoyasarCardForm({
             payment_id: payment.id,
           });
         },
-        on_failure: () =>
+        on_failure: async () =>
           onError(
             ar
               ? "تعذر الدفع. تحقق من البطاقة التجريبية وحاول مجدداً."
