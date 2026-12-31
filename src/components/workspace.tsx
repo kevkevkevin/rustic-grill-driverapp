@@ -54,6 +54,7 @@ import {
 import { CoverageMap } from "./coverage-map";
 import { DriverWorkspace } from "./driver-workspace";
 import { DeliveryProgress } from "./delivery-progress";
+import { CheckpointGallery } from "./checkpoint-photo";
 import { deliveryStatusLabel } from "@/lib/driver-flow";
 import { AddressPicker } from "./address-picker";
 import { StaffDeliveryMap } from "./staff-delivery-map";
@@ -2634,6 +2635,9 @@ function OrderDetail({
           )}
         </div>
         {o.driver_id && !terminal(o.status) && <DeliveryProgress order={o} />}
+        {manager && (
+          <CheckpointGallery key={o.id} orderId={o.id} status={o.status} />
+        )}
         {manager && o.status === "arrived" && o.arrival_confirmed_at && (
           <p className="detail-note">
             {o.picked_up_at
@@ -2656,19 +2660,21 @@ function OrderDetail({
               />
             </label>
           )}
-        {o.status === "out_for_delivery" && o.payment === "cash" && (
-          <label className="cash-confirm">
-            <input
-              type="checkbox"
-              checked={cash}
-              onChange={(e) => setCash(e.target.checked)}
-            />
-            <span>
-              I confirm SAR {money(o.food_total + o.delivery_fee, true)} has
-              been collected.
-            </span>
-          </label>
-        )}
+        {!manager &&
+          o.status === "out_for_delivery" &&
+          o.payment === "cash" && (
+            <label className="cash-confirm">
+              <input
+                type="checkbox"
+                checked={cash}
+                onChange={(e) => setCash(e.target.checked)}
+              />
+              <span>
+                I confirm SAR {money(o.food_total + o.delivery_fee, true)} has
+                been collected.
+              </span>
+            </label>
+          )}
         <div className="detail-actions">
           {!manager && o.status === "awaiting_driver" && (
             <>
@@ -2791,7 +2797,12 @@ function OrderDetail({
               <Bike size={16} /> Start delivery
             </button>
           )}
-          {(manager || mine) && o.status === "out_for_delivery" && (
+          {manager && o.status === "out_for_delivery" && (
+            <p className="detail-note">
+              The driver will complete delivery with a drop-off photo.
+            </p>
+          )}
+          {!manager && mine && o.status === "out_for_delivery" && (
             <button
               className="btn primary"
               disabled={

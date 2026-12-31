@@ -1,3 +1,4 @@
+import { checkpointSql } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -291,7 +292,7 @@ test("customer checkout computes prices, respects branch availability, is idempo
       null,
       "customer cannot track before collection",
     );
-    await as(driver, "select public.transition_order($1,'arrived')", [id]);
+    await as(driver, checkpointSql("arrived"), [id]);
     await as(manager, "select public.confirm_driver_arrival($1)", [id]);
     await as(manager, "select public.mark_kitchen_ready($1)", [id]);
     await as(driver, "select public.collect_order($1)", [id]);
@@ -315,9 +316,7 @@ test("customer checkout computes prices, respects branch availability, is idempo
     await as(driver, "select public.transition_order($1,'out_for_delivery')", [
       id,
     ]);
-    await as(driver, "select public.transition_order($1,'delivered','',9100)", [
-      id,
-    ]);
+    await as(driver, checkpointSql("delivered", 9100), [id]);
     assert.equal(
       await track(),
       null,

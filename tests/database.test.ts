@@ -1,3 +1,4 @@
+import { checkpointSql } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -275,7 +276,7 @@ test("PostgreSQL migration enforces dispatch, RLS privacy, atomic accounting and
         /kitchen must be ready/,
       );
       await as(manager, "select public.mark_kitchen_ready($1)", [order]);
-      await as(d1, "select public.transition_order($1,'arrived')", [order]);
+      await as(d1, checkpointSql("arrived"), [order]);
       await as(manager, "select public.confirm_driver_arrival($1)", [order]);
       await as(d1, "select public.collect_order($1)", [order]);
       await assert.rejects(
@@ -305,17 +306,11 @@ test("PostgreSQL migration enforces dispatch, RLS privacy, atomic accounting and
         [branch],
       );
       await assert.rejects(
-        as(d1, "select public.transition_order($1,'delivered','',100)", [
-          order,
-        ]),
+        as(d1, checkpointSql("delivered", 100), [order]),
         /full cash/,
       );
-      await as(d1, "select public.transition_order($1,'delivered','',14000)", [
-        order,
-      ]);
-      await as(d1, "select public.transition_order($1,'delivered','',14000)", [
-        order,
-      ]);
+      await as(d1, checkpointSql("delivered", 14000), [order]);
+      await as(d1, checkpointSql("delivered", 14000), [order]);
       assert.equal(
         (
           await as(
@@ -411,13 +406,13 @@ test("PostgreSQL migration enforces dispatch, RLS privacy, atomic accounting and
       );
       await as(d2, "select public.accept_order($1)", [prepaid]);
       await as(manager, "select public.mark_kitchen_ready($1)", [prepaid]);
-      await as(d2, "select public.transition_order($1,'arrived')", [prepaid]);
+      await as(d2, checkpointSql("arrived"), [prepaid]);
       await as(manager, "select public.confirm_driver_arrival($1)", [prepaid]);
       await as(d2, "select public.collect_order($1)", [prepaid]);
       await as(d2, "select public.transition_order($1,'out_for_delivery')", [
         prepaid,
       ]);
-      await as(d2, "select public.transition_order($1,'delivered')", [prepaid]);
+      await as(d2, checkpointSql("delivered"), [prepaid]);
       assert.equal(
         (
           await db.query<{ cash_collected: number }>(

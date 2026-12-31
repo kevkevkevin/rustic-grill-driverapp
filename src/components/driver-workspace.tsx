@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CheckpointCapture } from "./checkpoint-photo";
+import { isPhotoStage } from "@/lib/checkpoint-photo";
 import {
   Bike,
   Check,
@@ -291,7 +293,7 @@ export function DriverWorkspace({
             )}
             {active ? (
               <ActiveDelivery
-                key={active.id}
+                key={active.id + active.status}
                 order={active}
                 branch={data.branches.find((b) => b.id === active.branch_id)}
                 busy={busy}
@@ -792,6 +794,7 @@ function ActiveDelivery({
 }) {
   const [cashConfirmed, setCashConfirmed] = useState(false),
     [reason, setReason] = useState("");
+  const [photo, setPhoto] = useState("");
   const next = driverNextStep(order),
     journey = driverJourney(order),
     out = order.status === "out_for_delivery";
@@ -967,6 +970,14 @@ function ActiveDelivery({
         </p>
       )}
       <div className="driver-action-dock">
+        {isPhotoStage(next?.status) && (
+          <CheckpointCapture
+            stage={next.status}
+            photo={photo}
+            onPhoto={setPhoto}
+            busy={busy}
+          />
+        )}
         {out && (
           <div className={`driver-payment-confirm ${order.payment}`}>
             <Wallet size={22} />
@@ -1000,6 +1011,7 @@ function ActiveDelivery({
               className="driver-button primary"
               disabled={
                 busy ||
+                (isPhotoStage(next.status) && !photo) ||
                 (next.status === "delivered" &&
                   order.payment === "cash" &&
                   !cashConfirmed)
@@ -1012,6 +1024,7 @@ function ActiveDelivery({
                         action: "status",
                         order_id: order.id,
                         status: next.status,
+                        photo: isPhotoStage(next.status) ? photo : undefined,
                         cash_collected: cashConfirmed
                           ? order.food_total + order.delivery_fee
                           : undefined,

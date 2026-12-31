@@ -1,3 +1,4 @@
+import { checkpointJpeg } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DemoStore, branchIds } from "../src/lib/demo";
@@ -48,7 +49,12 @@ test("exclusive claims, single active job, and private customer access", async (
     /not allowed/,
   );
   s.command(manager, { action: "kitchen", order_id: offer.id });
-  s.command(d1, { action: "status", order_id: offer.id, status: "arrived" });
+  s.command(d1, {
+    action: "status",
+    order_id: offer.id,
+    status: "arrived",
+    photo: checkpointJpeg,
+  });
   assert.throws(
     () => s.command(d1, { action: "pickup", order_id: offer.id }),
     /Arrival must be confirmed/,
@@ -96,6 +102,7 @@ test("exclusive claims, single active job, and private customer access", async (
         action: "status",
         order_id: offer.id,
         status: "delivered",
+        photo: checkpointJpeg,
       }),
     /cash amount/,
   );
@@ -103,12 +110,14 @@ test("exclusive claims, single active job, and private customer access", async (
     action: "status",
     order_id: offer.id,
     status: "delivered",
+    photo: checkpointJpeg,
     cash_collected: offer.food_total + offer.delivery_fee,
   });
   s.command(d1, {
     action: "status",
     order_id: offer.id,
     status: "delivered",
+    photo: checkpointJpeg,
     cash_collected: offer.food_total + offer.delivery_fee,
   });
   assert.equal(s.earnings.length, originalEarnings + 1);

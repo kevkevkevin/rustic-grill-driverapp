@@ -1,3 +1,4 @@
+import { checkpointSql } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -247,14 +248,14 @@ test("driver GPS is limited to an active assigned session, branch staff and owne
       session = await start();
       await report(session);
       await as(manager, "select public.mark_kitchen_ready($1)", [order]);
-      await as(d1, "select public.transition_order($1,'arrived')", [order]);
+      await as(d1, checkpointSql("arrived"), [order]);
       await as(manager, "select public.confirm_driver_arrival($1)", [order]);
       await as(d1, "select public.collect_order($1)", [order]);
       await as(d1, "select public.transition_order($1,'out_for_delivery')", [
         order,
       ]);
       assert.equal(await count(manager), 1);
-      await as(d1, "select public.transition_order($1,'delivered')", [order]);
+      await as(d1, checkpointSql("delivered"), [order]);
       assert.equal(await count(manager), 0);
       await assert.rejects(report(session), /active assigned/);
       assert.equal(

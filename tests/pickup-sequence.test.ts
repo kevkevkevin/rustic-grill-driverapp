@@ -1,3 +1,4 @@
+import { checkpointSql } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -78,6 +79,20 @@ test("pickup sequence enforces branch confirmation, driver collection, no skippe
     const order = await create();
     await as(driver, "select public.accept_order($1)", [order]);
     await assert.rejects(
+      as(driver, "select public.transition_order($1,'arrived')", [order]),
+      /photo/,
+    );
+    await assert.rejects(
+      as(otherDriver, checkpointSql("arrived"), [order]),
+      /assigned driver/,
+    );
+    await assert.rejects(
+      as(driver, "select public.submit_driver_checkpoint($1,'arrived','')", [
+        order,
+      ]),
+      /photo/,
+    );
+    await assert.rejects(
       as(manager, "select public.confirm_driver_arrival($1)", [order]),
       /report arrival first/,
     );
@@ -93,7 +108,24 @@ test("pickup sequence enforces branch confirmation, driver collection, no skippe
       as(driver, "select public.collect_order($1)", [order]),
       /Arrival must be confirmed/,
     );
-    await as(driver, "select public.transition_order($1,'arrived')", [order]);
+    await as(driver, checkpointSql("arrived"), [order]);
+    await as(driver, checkpointSql("arrived"), [order]);
+    const photos = async (id: string) =>
+      (
+        await as(id, "select public.read_checkpoint_photos($1) as photos", [
+          order,
+        ])
+      ).rows[0].photos as { stage: string; photo: string }[];
+    assert.deepEqual(
+      (await photos(manager)).map((p) => p.stage),
+      ["arrived"],
+    );
+    await assert.rejects(photos(otherManager), /managing this branch/);
+    await assert.rejects(photos(otherDriver), /managing this branch/);
+    await assert.rejects(
+      as(driver, "select jpeg from private.driver_checkpoint_photos"),
+      /permission denied/,
+    );
     await assert.rejects(
       as(driver, "select public.confirm_driver_arrival($1)", [order]),
       /manager/,
@@ -162,30 +194,25 @@ test("pickup sequence enforces branch confirmation, driver collection, no skippe
       /Invalid transition/,
     );
     await assert.rejects(
-      as(driver, "select public.transition_order($1,'delivered','',11500)", [
-        order,
-      ]),
+      as(driver, checkpointSql("delivered", 11500), [order]),
       /Invalid transition/,
     );
     await as(driver, "select public.transition_order($1,'out_for_delivery')", [
       order,
     ]);
     await assert.rejects(
-      as(driver, "select public.transition_order($1,'delivered','',1)", [
-        order,
-      ]),
+      as(driver, checkpointSql("delivered", 1), [order]),
       /cash amount/,
     );
-    await as(
-      driver,
-      "select public.transition_order($1,'delivered','',11500)",
-      [order],
+    assert.equal((await photos(manager)).length, 1);
+    await assert.rejects(
+      as(driver, "select public.transition_order($1,'delivered','',11500)", [
+        order,
+      ]),
+      /photo/,
     );
-    await as(
-      driver,
-      "select public.transition_order($1,'delivered','',11500)",
-      [order],
-    );
+    await as(driver, checkpointSql("delivered", 11500), [order]);
+    await as(driver, checkpointSql("delivered", 11500), [order]);
     assert.equal(
       (
         await db.query(
@@ -194,6 +221,10 @@ test("pickup sequence enforces branch confirmation, driver collection, no skippe
         )
       ).rows.length,
       1,
+    );
+    assert.deepEqual(
+      (await photos(manager)).map((p) => p.stage),
+      ["arrived", "delivered"],
     );
     assert.equal(
       (
@@ -207,9 +238,7 @@ test("pickup sequence enforces branch confirmation, driver collection, no skippe
 
     const released = await create();
     await as(driver, "select public.accept_order($1)", [released]);
-    await as(driver, "select public.transition_order($1,'arrived')", [
-      released,
-    ]);
+    await as(driver, checkpointSql("arrived"), [released]);
     await as(manager, "select public.confirm_driver_arrival($1)", [released]);
     await as(
       driver,
@@ -228,9 +257,7 @@ test("pickup sequence enforces branch confirmation, driver collection, no skippe
     assert.equal(reset.arrival_confirmed_at, null);
     assert.equal(reset.picked_up_at, null);
     await as(otherDriver, "select public.accept_order($1)", [released]);
-    await as(otherDriver, "select public.transition_order($1,'arrived')", [
-      released,
-    ]);
+    await as(otherDriver, checkpointSql("arrived"), [released]);
     await as(manager, "select public.mark_kitchen_ready($1)", [released]);
     await assert.rejects(
       as(otherDriver, "select public.collect_order($1)", [released]),

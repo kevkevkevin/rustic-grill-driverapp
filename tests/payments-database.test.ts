@@ -1,3 +1,4 @@
+import { checkpointSql } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -177,9 +178,7 @@ test("verified sandbox checkout creates one prepaid TEST order, protects ownersh
     ]);
     await as(manager, "select public.publish_order($1)", [order]);
     await as(driver, "select public.accept_order($1)", [order]);
-    await as(driver, "select public.transition_order($1,'arrived','',null)", [
-      order,
-    ]);
+    await as(driver, checkpointSql("arrived"), [order]);
     await as(manager, "select public.confirm_driver_arrival($1)", [order]);
     await as(manager, "select public.mark_kitchen_ready($1)", [order]);
     await as(driver, "select public.collect_order($1)", [order]);
@@ -188,12 +187,8 @@ test("verified sandbox checkout creates one prepaid TEST order, protects ownersh
       "select public.transition_order($1,'out_for_delivery','',null)",
       [order],
     );
-    await as(driver, "select public.transition_order($1,'delivered','',null)", [
-      order,
-    ]);
-    await as(driver, "select public.transition_order($1,'delivered','',null)", [
-      order,
-    ]);
+    await as(driver, checkpointSql("delivered"), [order]);
+    await as(driver, checkpointSql("delivered"), [order]);
     assert.equal(
       (
         await db.query(

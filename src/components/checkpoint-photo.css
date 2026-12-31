@@ -1,0 +1,93 @@
+.checkpoint-capture,
+.checkpoint-camera footer,
+.checkpoint-gallery summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.checkpoint-capture {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #ddcfc2;
+  border-radius: 12px;
+  background: #fffaf3;
+  color: #431b17;
+}
+.checkpoint-capture div {
+  flex: 1;
+}
+.checkpoint-capture strong,
+.checkpoint-capture small,
+.checkpoint-gallery figcaption span {
+  display: block;
+}
+.checkpoint-capture small,
+.checkpoint-gallery figcaption span {
+  font-size: 0.78rem;
+  color: #705b50;
+}
+.checkpoint-capture img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.checkpoint-capture .driver-button {
+  min-height: 42px;
+  padding: 0.4rem 0.7rem;
+}
+.checkpoint-camera {
+  margin: auto;
+  width: min(94vw, 450px);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 1rem;
+  border: 0;
+  border-radius: 18px;
+  background: #fffaf3;
+  color: #431b17;
+}
+.checkpoint-camera::backdrop {
+  background: #200e0bc9;
+}
+.checkpoint-camera h2 {
+  margin: 0;
+}
+.checkpoint-camera p {
+  margin: 0.5rem 0 0.8rem;
+}
+.checkpoint-camera video {
+  display: block;
+  background: #211914;
+  border-radius: 12px;
+  width: 100%;
+  height: min(44dvh, 340px);
+  object-fit: contain;
+}
+.checkpoint-camera footer {
+  margin-top: 1rem;
+  justify-content: space-between;
+}
+.checkpoint-camera footer button {
+  flex: 1;
+}
+.checkpoint-gallery {
+  border: 1px solid #ddcfc2;
+  border-radius: 12px;
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+}
+.checkpoint-gallery summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.checkpoint-gallery figure {
+  margin: 0.75rem 0;
+}
+.checkpoint-gallery img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  margin-top: 0.5rem;
+  border-radius: 8px;
+}

@@ -1,3 +1,4 @@
+import { checkpointSql } from "./checkpoint-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -244,7 +245,7 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
       "select public.start_online_tracking(24.49,39.59,15,clock_timestamp())",
     );
     await as(driver, "select public.accept_order($1)", [order]);
-    await as(driver, "select public.transition_order($1,'arrived')", [order]);
+    await as(driver, checkpointSql("arrived"), [order]);
     await as(manager, "select public.confirm_driver_arrival($1)", [order]);
     await as(manager, "select public.mark_kitchen_ready($1)", [order]);
     await expectAlert("customer_ready");
@@ -254,9 +255,7 @@ test("customer alerts follow only owned orders, keep device keys private, and pr
       order,
     ]);
     await expectAlert("customer_on_way");
-    await as(driver, "select public.transition_order($1,'delivered','',5000)", [
-      order,
-    ]);
+    await as(driver, checkpointSql("delivered", 5000), [order]);
     await expectAlert("customer_delivered");
     assert.equal(
       (await take()).filter((j) => j.kind.startsWith("customer_")).length,

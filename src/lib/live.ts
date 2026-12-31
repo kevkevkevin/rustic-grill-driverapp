@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { terminal, type Command, type Snapshot, type User } from "./types";
 import { validateOrder } from "./validation";
+import { isPhotoStage } from "./checkpoint-photo";
 
 export async function liveSnapshot(
   db: SupabaseClient,
@@ -69,6 +70,15 @@ export async function liveCommand(db: SupabaseClient, cmd: Command) {
       });
       break;
     case "status":
+      if (isPhotoStage(cmd.status)) {
+        result = await db.rpc("submit_driver_checkpoint", {
+          target_order: cmd.order_id,
+          next_status: cmd.status,
+          photo: cmd.photo ?? "",
+          collected: cmd.cash_collected ?? null,
+        });
+        break;
+      }
       result = await db.rpc("transition_order", {
         target_order: cmd.order_id,
         next_status: cmd.status,

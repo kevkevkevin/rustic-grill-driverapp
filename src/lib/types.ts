@@ -118,6 +118,7 @@ export type Command =
       status: OrderStatus;
       reason?: string;
       cash_collected?: number;
+      photo?: string;
     }
   | { action: "availability"; online: boolean }
   | { action: "driver_status"; driver_id: string; approval: Approval };

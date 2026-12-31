@@ -1,3 +1,4 @@
+import { checkpointJpeg } from "../tests/checkpoint-fixture";
 // Explicit opt-in integration run: creates disposable deliveries in the supplied
 // development Supabase project. Uses separate Auth clients for true HTTP races.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -96,7 +97,8 @@ try {
   assert.equal(hidden.data!.length, 0);
   await call(winner.db, "accept_order", { target_order: first });
   await call(manager.db, "mark_kitchen_ready", { target_order: first });
-  await call(winner.db, "transition_order", {
+  await call(winner.db, "submit_driver_checkpoint", {
+    photo: checkpointJpeg,
     target_order: first,
     next_status: "arrived",
   });
@@ -113,12 +115,14 @@ try {
     .select("order_id")
     .eq("order_id", first);
   assert.equal(reconnect.data!.length, 1);
-  await call(winner.db, "transition_order", {
+  await call(winner.db, "submit_driver_checkpoint", {
+    photo: checkpointJpeg,
     target_order: first,
     next_status: "delivered",
     collected: 14000,
   });
-  await call(winner.db, "transition_order", {
+  await call(winner.db, "submit_driver_checkpoint", {
+    photo: checkpointJpeg,
     target_order: first,
     next_status: "delivered",
     collected: 14000,

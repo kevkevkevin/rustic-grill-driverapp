@@ -51,6 +51,23 @@ export const demoUsers: User[] = [
 ];
 
 export class DemoStore {
+  private checkpointPhotos = new Map<
+    string,
+    import("./checkpoint-photo").CheckpointPhoto[]
+  >();
+  readCheckpointPhotos(user: User, orderId: string) {
+    const order = this.orders.find((o) => o.id === orderId);
+    this.assertUser(user);
+    if (
+      !order ||
+      user.role === "driver" ||
+      !this.canManage(user, order.branch_id)
+    )
+      throw new Error(
+        "Only staff managing this branch can view checkpoint photos.",
+      );
+    return this.checkpointPhotos.get(orderId) ?? [];
+  }
   users = structuredClone(demoUsers);
   branches: Branch[] = structuredClone(BRANCH_LOCATIONS);
   drivers: Driver[] = this.users
@@ -473,6 +490,31 @@ export class DemoStore {
       )
         throw new Error("Confirm the full cash amount collected.");
       const assigned = this.drivers.find((d) => d.id === order.driver_id);
+      if (cmd.status === "arrived" || cmd.status === "delivered") {
+        if (user.role !== "driver" || order.driver_id !== user.id)
+          throw new Error(
+            "Only the assigned driver can submit a checkpoint photo.",
+          );
+        if (typeof cmd.photo !== "string" || cmd.photo.length > 174764)
+          throw new Error("Take a new checkpoint photo and try again.");
+        const bytes = Buffer.from(cmd.photo, "base64");
+        if (
+          bytes.length < 100 ||
+          bytes.length > 131072 ||
+          !bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255])) ||
+          !bytes.subarray(-2).equals(Buffer.from([255, 217])) ||
+          !bytes.includes(Buffer.from([255, 218]))
+        )
+          throw new Error("Choose a valid JPEG checkpoint photo.");
+        const photos = this.checkpointPhotos.get(order.id) ?? [];
+        photos.push({
+          stage: cmd.status,
+          submitted_at: new Date().toISOString(),
+          driver: user.name,
+          photo: cmd.photo,
+        });
+        this.checkpointPhotos.set(order.id, photos);
+      }
       if (cmd.status === "delivered") {
         order.completed_at = new Date().toISOString();
         order.cash_collected =
